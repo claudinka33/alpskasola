@@ -47,7 +47,7 @@ const ekipe = ["U6", "U8", "U10", "U12", "U14", "U16", "FIS"];
 
 const tekmovanja = [
   { naziv: "Mednarodna tekmovanja", opis: "U14, U16 in FIS ekipa" },
-  { naziv: "Državna prvenstva", opis: "U14, U16 in FIS ekipa" },
+  { naziv: "Državna prvenstva", opis: "U12, U14, U16 in FIS ekipa" },
   { naziv: "Slovenski pokal", opis: "U12, U14 in U16" },
   { naziv: "Pokal VZH regije", opis: "U10, U12, U14 in U16" },
   { naziv: "Koroški pokal", opis: "U6, U8 in U10" },
