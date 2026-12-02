@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
 import { imaPravico } from "@/lib/pravice";
+import { zagotoviModule } from "@/lib/moduli";
 
 // Kartica tečajnika — SAMO BRANJE. Ta pot ničesar ne zapisuje v bazo
 // in ne pošilja e-pošte; podatke sestavi iz obstoječih tabel.
@@ -27,6 +28,9 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = Number(searchParams.get("id") || 0);
 
+  // Poskrbi za stolpec interne opombe (samo dodajanje stolpca, podatkov ne spreminja)
+  await varno(() => zagotoviModule(), undefined);
+
   try {
     // ---------- Seznam ----------
     if (!id) {
@@ -36,7 +40,7 @@ export async function GET(req: NextRequest) {
       const r = await sql`
         SELECT p.id, p.program, p.otrok_ime, p.otrok_priimek, p.otrok_rojstvo, p.starsi_ime, p.starsi_priimek,
                p.email, p.telefon, p.status, p.oznaka, p.termin, p.ustvarjeno,
-               p.otrok_znanje, p.naslov, p.posta, p.opomba, p.dodatno,
+               p.otrok_znanje, p.naslov, p.posta, p.opomba, p.opomba_interna, p.dodatno,
                COALESCE(pr.naziv, p.program) AS program_naziv
         FROM prijave p
         LEFT JOIN programi pr ON pr.slug = p.program

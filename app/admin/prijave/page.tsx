@@ -44,6 +44,7 @@ type Prijava = {
   termin: string | null;
   cena: number | null;
   dodatno: Record<string, string> | null;
+  opomba_interna?: string | null;
   ustvarjeno: string;
 };
 
@@ -817,6 +818,16 @@ export default function PrijavePage() {
                         <strong className="text-brand-navy">{v}</strong>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Interna opomba Alpske šole */}
+              {izbrana.opomba_interna && (
+                <div>
+                  <h3 className="text-sm font-bold text-brand-navy mb-2">📝 Opomba Alpske šole</h3>
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-slate-700 whitespace-pre-wrap">
+                    {izbrana.opomba_interna}
                   </div>
                 </div>
               )}

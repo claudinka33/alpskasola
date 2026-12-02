@@ -16,6 +16,8 @@ export async function zagotoviModule() {
   // Povezava prijave na konkreten termin + oznaka, ki jo je prijava dobila
   await sql`ALTER TABLE prijave ADD COLUMN IF NOT EXISTS termin_id INT;`;
   await sql`ALTER TABLE prijave ADD COLUMN IF NOT EXISTS oznaka TEXT;`;
+  // Interna opomba Alpske šole (Zoja) — starši je ne vidijo
+  await sql`ALTER TABLE prijave ADD COLUMN IF NOT EXISTS opomba_interna TEXT;`;
 
   // Učitelji — seznam se dopolnjuje sproti, ko Zoja vpiše novo ime
   await sql`

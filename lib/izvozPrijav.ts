@@ -16,6 +16,7 @@ export type PrijavaZaIzvoz = {
   naslov?: string | null;
   posta?: string | null;
   opomba?: string | null;
+  opomba_interna?: string | null;
   status: string;
   termin?: string | null;
   oznaka?: string | null;
@@ -41,9 +42,34 @@ const vstopnaTocka = (p: PrijavaZaIzvoz) => {
   return v ? String(v) : "";
 };
 
+// Ob oddaji se dodatna polja (npr. »Številka igralnice: 5«) zapišejo tudi na začetek opombe.
+// Vrne samo opombo, ki jo je napisal starš — brez teh podvojenih vrstic.
+export function opombaStarsa(opomba?: string | null, dodatno?: Record<string, any> | null): string {
+  const o = (opomba || "").replace(/\r/g, "");
+  const d = dodatno && typeof dodatno === "object" ? dodatno : {};
+  const vrstice = new Set(Object.entries(d).map(([k, v]) => `${k}: ${String(v ?? "")}`.trim()));
+  if (!vrstice.size || !o) return o.trim();
+  const deli = o.split("\n");
+  let i = 0;
+  while (i < deli.length && vrstice.has(deli[i].trim())) i++;
+  if (i === 0) return o.trim();
+  return deli.slice(i).join("\n").trim();
+}
+
+// Dodatna polja prijavnice brez vstopne točke in paketa (ta imata svoje mesto)
+export function dodatnaPolja(p: { dodatno?: Record<string, any> | null }): [string, string][] {
+  const d = p.dodatno && typeof p.dodatno === "object" ? p.dodatno : {};
+  return Object.entries(d)
+    .filter(([k]) => !k.toLowerCase().includes("vstopna"))
+    .map(([k, v]) => [k, v === true ? "Da" : v === false ? "Ne" : String(v ?? "")] as [string, string]);
+}
+
 const datum = (d?: string | null) => (d ? new Date(d).toLocaleDateString("sl-SI") : "");
 
 export function vrsticeZaIzvoz(prijave: PrijavaZaIzvoz[], imenaProgramov: Record<string, string> = {}) {
+  // Vsa dodatna polja v izboru — vsaka vrstica dobi iste stolpce v istem vrstnem redu
+  const kljuci: string[] = [];
+  for (const p of prijave) for (const [k] of dodatnaPolja(p)) if (!kljuci.includes(k)) kljuci.push(k);
   return prijave.map((p) => ({
     ID: p.id,
     Program: p.program_naziv || imenaProgramov[p.program] || p.program,
@@ -59,7 +85,12 @@ export function vrsticeZaIzvoz(prijave: PrijavaZaIzvoz[], imenaProgramov: Record
     Naslov: p.naslov || "",
     "Pošta": p.posta || "",
     "Vstopna točka": vstopnaTocka(p),
-    "Opomba / alergije": p.opomba || "",
+    ...(() => {
+      const d = Object.fromEntries(dodatnaPolja(p));
+      return Object.fromEntries(kljuci.map((k) => [k, d[k] ?? ""]));
+    })(),
+    "Opomba / alergije": opombaStarsa(p.opomba, p.dodatno),
+    "Opomba šole": p.opomba_interna || "",
     Status: STATUS_IME[p.status] || p.status,
     Oddano: p.ustvarjeno ? new Date(p.ustvarjeno).toLocaleString("sl-SI") : "",
   }));
@@ -91,10 +122,25 @@ export async function izvoziExcel(vrstice: Record<string, any>[], ime: string) {
 }
 
 // Stolpci v PDF (ležeči A4) — najpomembnejši za vodenje skupine
-const PDF_STOLPCI = ["Otrok ime", "Otrok priimek", "Rojstvo", "Skupina / termin", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka", "Opomba / alergije", "Status"];
+const PDF_STOLPCI = ["Otrok ime", "Otrok priimek", "Rojstvo", "Skupina / termin", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka", "Opomba / alergije", "Opomba šole", "Status"];
+// Stolpci, ki niso dodatna polja prijavnice
+const OSNOVNI = new Set(["ID", "Program", "Skupina / termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Znanje", "Starš ime", "Starš priimek", "Email", "Telefon", "Naslov", "Pošta", "Vstopna točka", "Termin", "Opomba / alergije", "Opomba šole", "Status", "Oddano"]);
+// V PDF-ju izpustimo dodatna polja, ki učiteljem niso potrebna
+const PDF_BREZ = ["paket"];
+
+function pdfStolpci(vrstice: Record<string, any>[]): string[] {
+  const dodatni: string[] = [];
+  for (const v of vrstice)
+    for (const [k, x] of Object.entries(v))
+      if (!OSNOVNI.has(k) && !dodatni.includes(k) && String(x ?? "").trim() && !PDF_BREZ.includes(k.toLowerCase())) dodatni.push(k);
+  const i = PDF_STOLPCI.indexOf("Opomba / alergije");
+  const prisotni = (c: string) => c !== "Opomba šole" || vrstice.some((v) => String(v[c] ?? "").trim());
+  return [...PDF_STOLPCI.slice(0, i), ...dodatni, ...PDF_STOLPCI.slice(i)].filter(prisotni);
+}
 
 // Vrne false, če je brskalnik blokiral novo okno
 export function izvoziPdf(vrstice: Record<string, any>[], naslov: string, podnaslov = ""): boolean {
+  const STOLPCI = pdfStolpci(vrstice);
   const esc = (v: any) =>
     String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
   const html = `<!doctype html><html lang="sl"><head><meta charset="utf-8"><title>${esc(naslov)}</title>
@@ -103,8 +149,8 @@ h1{font-size:14px;color:#0C2340;margin:0 0 2px}p{margin:0 0 8px;color:#5B6B7B}ta
 th{background:#0C2340;color:#fff;text-align:left;padding:4px;font-size:8.5px}td{padding:3px 4px;border-bottom:1px solid #DDE3EA;vertical-align:top}
 tr:nth-child(even) td{background:#F6F8FB}td.st{color:#5B6B7B;width:18px}</style></head><body>
 <h1>${esc(naslov)}</h1><p>${esc(podnaslov)}${podnaslov ? " · " : ""}${vrstice.length} otrok · izpisano ${new Date().toLocaleString("sl-SI")}</p>
-<table><thead><tr><th>#</th>${PDF_STOLPCI.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
-${vrstice.map((v, i) => `<tr><td class="st">${i + 1}</td>${PDF_STOLPCI.map((c) => `<td>${esc(v[c])}</td>`).join("")}</tr>`).join("")}
+<table><thead><tr><th>#</th>${STOLPCI.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+${vrstice.map((v, i) => `<tr><td class="st">${i + 1}</td>${STOLPCI.map((c) => `<td>${esc(v[c])}</td>`).join("")}</tr>`).join("")}
 </tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},200)}</script></body></html>`;
   const w = window.open("", "_blank");
   if (!w) return false;

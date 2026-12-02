@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
 import { pridobiTrenutniAdmin } from "@/lib/auth";
+import { zagotoviModule } from "@/lib/moduli";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,37 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!Number.isFinite(id)) return NextResponse.json({ error: "Neveljaven ID" }, { status: 400 });
 
   const d = await req.json();
+  try {
+    await zagotoviModule();
+  } catch (e) {
+    console.error("zagotoviModule:", e);
+  }
+
+  // Samo interna opomba (hitro urejanje v Tečajnikih) — ostalih podatkov ne spreminja
+  if (d.akcija === "opomba_interna") {
+    const t = String(d.opomba_interna ?? "").trim();
+    await sql`UPDATE prijave SET opomba_interna = ${t || null}, posodobljeno = NOW() WHERE id = ${id};`;
+    return NextResponse.json({ uspeh: true, opomba_interna: t || null });
+  }
+
+  // Dodatna polja prijavnice (npr. Številka igralnice). Kot ob oddaji jih zapišemo
+  // tudi na začetek opombe, da so vidna v obstoječih pogledih in e-mailih.
+  let opomba: string | null = d.opomba || null;
+  let dodatno: Record<string, string> | null | undefined = undefined;
+  if (d.dodatno && typeof d.dodatno === "object") {
+    const zbrano: Record<string, string> = {};
+    for (const [k, v] of Object.entries(d.dodatno as Record<string, unknown>)) {
+      const kljuc = String(k).trim();
+      const vrednost = String(v ?? "").trim();
+      if (kljuc && vrednost) zbrano[kljuc] = vrednost;
+    }
+    dodatno = Object.keys(zbrano).length ? zbrano : null;
+    if (dodatno) {
+      const vrstice = Object.entries(dodatno).map(([k, v]) => `${k}: ${v}`).join("\n");
+      opomba = opomba ? `${vrstice}\n\n${opomba}` : vrstice;
+    }
+  }
+
   const cena =
     d.cena === "" || d.cena === null || d.cena === undefined ? null : Number(d.cena);
 
@@ -40,13 +72,21 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       telefon = ${d.telefon},
       naslov = ${d.naslov || null},
       posta = ${d.posta || null},
-      opomba = ${d.opomba || null},
+      opomba = ${opomba},
       termin = ${d.termin || null},
       cena = ${cena},
       status = ${d.status || "nova"},
       posodobljeno = NOW()
     WHERE id = ${id};
   `;
+
+  if (dodatno !== undefined) {
+    await sql`UPDATE prijave SET dodatno = ${dodatno ? JSON.stringify(dodatno) : null}::jsonb WHERE id = ${id};`;
+  }
+  if ("opomba_interna" in d) {
+    const t = String(d.opomba_interna ?? "").trim();
+    await sql`UPDATE prijave SET opomba_interna = ${t || null} WHERE id = ${id};`;
+  }
 
   return NextResponse.json({ uspeh: true });
 }

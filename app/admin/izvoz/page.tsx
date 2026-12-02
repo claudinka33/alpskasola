@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, Loader2, FileSpreadsheet, FileText } from "lucide-react";
-import { skupinaPrijave } from "@/lib/izvozPrijav";
+import { skupinaPrijave, opombaStarsa, dodatnaPolja } from "@/lib/izvozPrijav";
 
 const programLabels: Record<string, string> = {
   "sola-smucanja": "Alpska šola smučanja",
@@ -41,6 +41,7 @@ type Prijava = {
   naslov: string | null;
   posta: string | null;
   opomba: string | null;
+  opomba_interna?: string | null;
   status: string;
   termin?: string | null;
   oznaka?: string | null;
@@ -110,8 +111,11 @@ export default function IzvozPage() {
   });
 
   // Vrstice za izvoz — enake za Excel in PDF
+  // Dodatna polja (npr. Številka igralnice) — isti stolpci za vse vrstice
+  const dodatniKljuci = Array.from(new Set(vObdobju.flatMap((p) => dodatnaPolja(p).map(([k]) => k))));
   const vrsticeZaIzvoz = () =>
     vObdobju.map((p) => {
+      const dod = Object.fromEntries(dodatnaPolja(p));
       const dodatno = p.dodatno && typeof p.dodatno === "object" ? p.dodatno : {};
       const vstopna = Object.entries(dodatno).find(([k]) => k.toLowerCase().includes("vstopna"))?.[1];
       return {
@@ -130,7 +134,9 @@ export default function IzvozPage() {
         "Pošta": p.posta || "",
         "Vstopna točka": vstopna ? String(vstopna) : "",
         Termin: p.termin || "",
-        "Opomba / alergije": p.opomba || "",
+        ...Object.fromEntries(dodatniKljuci.map((k) => [k, dod[k] ?? ""])),
+        "Opomba / alergije": opombaStarsa(p.opomba, p.dodatno),
+        "Opomba šole": p.opomba_interna || "",
         Status: statusi.find((x) => x.value === p.status)?.label || p.status,
         Oddano: p.ustvarjeno ? new Date(p.ustvarjeno).toLocaleString("sl-SI") : "",
       };
@@ -146,7 +152,11 @@ export default function IzvozPage() {
   const izvoziPdf = () => {
     setNapaka("");
     const vrstice = vrsticeZaIzvoz();
-    const stolpci = ["Program", "Skupina / termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka", "Opomba / alergije", "Status", "Oddano"];
+    const stolpci = ["Program", "Skupina / termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka",
+      ...dodatniKljuci.filter((k) => !/paket/i.test(k) && vrstice.some((v: any) => String(v[k] ?? "").trim())),
+      "Opomba / alergije",
+      ...(vrstice.some((v: any) => v["Opomba šole"]) ? ["Opomba šole"] : []),
+      "Status", "Oddano"];
     const esc = (v: any) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
     const html = `<!doctype html><html lang="sl"><head><meta charset="utf-8"><title>Prijave ${esc(obdobjeOpis())}</title>
 <style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#1B2733;margin:0}
@@ -175,11 +185,9 @@ ${vrstice.map((v: any) => `<tr>${stolpci.map((c) => `<td>${esc(v[c])}</td>`).joi
       const data = vrsticeZaIzvoz();
 
       const ws = XLSX.utils.json_to_sheet(data);
-      ws["!cols"] = [
-        { wch: 6 }, { wch: 16 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 },
-        { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 24 }, { wch: 14 },
-        { wch: 20 }, { wch: 10 }, { wch: 20 }, { wch: 22 }, { wch: 40 }, { wch: 12 }, { wch: 18 },
-      ];
+      ws["!cols"] = Object.keys(data[0] || {}).map((k) => ({
+        wch: Math.min(40, Math.max(k.length + 2, ...data.slice(0, 200).map((v: any) => String(v[k] ?? "").length + 1))),
+      }));
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Prijave");
       XLSX.writeFile(wb, `prijave-${od || "zacetek"}_${doDatuma || new Date().toISOString().split("T")[0]}.xlsx`);

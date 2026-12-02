@@ -3,7 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, AlertCircle, CheckCircle2, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, AlertCircle, CheckCircle2, Trash2, StickyNote } from "lucide-react";
+import { opombaStarsa } from "@/lib/izvozPrijav";
+
+type FormPolje = { kljuc: string; label: string; tip: string; moznosti: string | null };
+// Polja, ki imajo v obrazcu svoje fiksno mesto
+const SISTEMSKA = ["otrok_znanje", "naslov", "posta", "opomba"];
 
 const programi = [
   { value: "sola-smucanja", label: "Alpska šola smučanja" },
@@ -54,7 +59,11 @@ export default function UrediPrijavoPage() {
     cena: "",
     status: "nova",
     opomba: "",
+    opomba_interna: "",
   });
+  // Dodatna polja prijavnice (npr. Številka igralnice) — ključ je ime polja
+  const [dodatno, setDodatno] = useState<Record<string, string>>({});
+  const [polja, setPolja] = useState<FormPolje[]>([]);
 
   useEffect(() => {
     if (!id) return;
@@ -78,8 +87,13 @@ export default function UrediPrijavoPage() {
             termin: p.termin || "",
             cena: p.cena != null ? String(p.cena) : "",
             status: p.status || "nova",
-            opomba: p.opomba || "",
+            opomba: opombaStarsa(p.opomba, p.dodatno),
+            opomba_interna: p.opomba_interna || "",
           });
+          const dod: Record<string, string> = {};
+          if (p.dodatno && typeof p.dodatno === "object")
+            for (const [k, v] of Object.entries(p.dodatno)) dod[k] = v === true ? "Da" : v === false ? "" : String(v ?? "");
+          setDodatno(dod);
         } else {
           setNapaka("Prijavnice ni mogoče naložiti.");
         }
@@ -88,7 +102,17 @@ export default function UrediPrijavoPage() {
       .finally(() => setNalagam(false));
   }, [id]);
 
-  const update = (k: string, v: string) => setForm({ ...form, [k]: v });
+  // Polja prijavnice za izbrani program (tudi če jih starš ob oddaji še ni imel)
+  useEffect(() => {
+    if (!form.program) return setPolja([]);
+    fetch(`/api/form-config?program=${encodeURIComponent(form.program)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((f) => setPolja((f.polja || []).filter((x: FormPolje) => !SISTEMSKA.includes(x.kljuc))))
+      .catch(() => setPolja([]));
+  }, [form.program]);
+
+  const update = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const imenaPolj = Array.from(new Set([...polja.map((x) => x.label), ...Object.keys(dodatno)]));
 
   const shrani = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,14 +122,15 @@ export default function UrediPrijavoPage() {
       const res = await fetch(`/api/prijave/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, dodatno }),
       });
       if (!res.ok) {
         const d = await res.json();
         setNapaka(d.error || "Napaka pri shranjevanju.");
       } else {
         setUspeh(true);
-        setTimeout(() => router.push(`/admin/prijave/${id}`), 1200);
+        // Nazaj tja, od koder je prišla (npr. Tečajniki)
+        setTimeout(() => (window.history.length > 1 ? router.back() : router.push(`/admin/prijave/${id}`)), 1000);
       }
     } catch {
       setNapaka("Napaka pri povezavi.");
@@ -154,7 +179,7 @@ export default function UrediPrijavoPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl pb-20 lg:pb-0">
       <Link
         href={`/admin/prijave/${id}`}
         className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-brand-orange mb-4"
@@ -164,7 +189,56 @@ export default function UrediPrijavoPage() {
 
       <h1 className="text-3xl font-extrabold text-brand-navy mb-6">Uredi prijavnico</h1>
 
-      <form onSubmit={shrani} className="bg-white rounded-2xl border border-slate-200/70 p-6 lg:p-8 space-y-6">
+      <form onSubmit={shrani} className="bg-white rounded-2xl border border-slate-200/70 p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <label className="flex items-center gap-2 text-sm font-bold text-brand-navy mb-1">
+            <StickyNote size={16} className="text-amber-600" /> Opomba Alpske šole
+          </label>
+          <p className="text-xs text-slate-600 mb-2">
+            Za stvari, ki jih starši sporočijo naknadno. Starši je ne vidijo — prikaže se v Tečajnikih, seznamih in izvozu.
+          </p>
+          <textarea
+            value={form.opomba_interna}
+            onChange={(e) => update("opomba_interna", e.target.value)}
+            rows={3}
+            placeholder="npr. ob petkih ga pobere babica · alergija na oreščke …"
+            className="w-full px-3 py-2 rounded-lg border border-amber-200 bg-white focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 outline-none text-sm resize-y"
+          />
+        </div>
+
+        {imenaPolj.length > 0 && (
+          <div>
+            <h2 className="text-base font-bold text-brand-navy mb-3">Polja prijavnice</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {imenaPolj.map((ime) => {
+                const def = polja.find((x) => x.label === ime);
+                const vrednost = dodatno[ime] || "";
+                const nastavi = (v: string) => setDodatno((d) => ({ ...d, [ime]: v }));
+                const moznosti = def?.tip === "select" || def?.tip === "radio"
+                  ? (def.moznosti || "").split(",").map((m) => m.trim()).filter(Boolean)
+                  : [];
+                if (moznosti.length) {
+                  const vse = vrednost && !moznosti.includes(vrednost) ? [vrednost, ...moznosti] : moznosti;
+                  return (
+                    <div key={ime}>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">{ime}</label>
+                      <select
+                        value={vrednost}
+                        onChange={(e) => nastavi(e.target.value)}
+                        className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:border-brand-orange outline-none text-sm bg-white"
+                      >
+                        <option value="">—</option>
+                        {vse.map((m) => <option key={m} value={m}>{m}</option>)}
+                      </select>
+                    </div>
+                  );
+                }
+                return <F key={ime} label={ime} value={vrednost} onChange={nastavi} />;
+              })}
+            </div>
+          </div>
+        )}
+
         <div>
           <h2 className="text-base font-bold text-brand-navy mb-3">Program in status</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -225,7 +299,7 @@ export default function UrediPrijavoPage() {
             <F label="Cena (EUR)" type="number" value={form.cena} onChange={(v) => update("cena", v)} />
           </div>
           <div className="mt-3">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Opomba / alergije</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Opomba starša / alergije</label>
             <textarea
               value={form.opomba}
               onChange={(e) => update("opomba", e.target.value)}

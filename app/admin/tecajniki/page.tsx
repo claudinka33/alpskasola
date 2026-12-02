@@ -5,8 +5,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ChevronRight, ArrowLeft, Pencil, Mail, Phone, Printer, ExternalLink, Loader2, FileText, FileSpreadsheet } from "lucide-react";
-import { izvoziExcel, izvoziPdf, skupinaPrijave, vrsticeZaIzvoz, type PrijavaZaIzvoz } from "@/lib/izvozPrijav";
+import { ChevronDown, ChevronRight, ArrowLeft, Pencil, StickyNote, Mail, Phone, Printer, ExternalLink, Loader2, FileText, FileSpreadsheet } from "lucide-react";
+import { izvoziExcel, izvoziPdf, skupinaPrijave, vrsticeZaIzvoz, opombaStarsa, dodatnaPolja, type PrijavaZaIzvoz } from "@/lib/izvozPrijav";
 
 type Vrstica = PrijavaZaIzvoz & {
   id: number; program: string; program_naziv: string; otrok_ime: string; otrok_priimek: string;
@@ -118,6 +118,71 @@ function Sekcija({ id, ime, st, odprta, preklopi, children }: {
   );
 }
 
+// Interna opomba Alpske šole — Zoja jo vpiše takoj na kartici (starši je ne vidijo)
+function OpombaSole({ id, zacetna, shranjeno }: { id: number; zacetna: string; shranjeno: (t: string) => void }) {
+  const [tekst, setTekst] = useState(zacetna);
+  const [urejam, setUrejam] = useState(false);
+  const [shranjujem, setShranjujem] = useState(false);
+  const [napaka, setNapaka] = useState("");
+  useEffect(() => { setTekst(zacetna); setUrejam(false); }, [id, zacetna]);
+
+  const shrani = async () => {
+    setShranjujem(true);
+    setNapaka("");
+    try {
+      const r = await fetch(`/api/prijave/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ akcija: "opomba_interna", opomba_interna: tekst }),
+      });
+      if (!r.ok) throw new Error();
+      shranjeno(tekst.trim());
+      setUrejam(false);
+    } catch {
+      setNapaka("Opombe ni bilo mogoče shraniti. Poskusi znova.");
+    } finally {
+      setShranjujem(false);
+    }
+  };
+
+  return (
+    <div className="rounded border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2">
+      <div className="flex items-center gap-2">
+        <StickyNote size={14} className="text-[#B45309]" />
+        <strong className="text-[12px] text-brand-navy">Opomba Alpske šole</strong>
+        {!urejam && (
+          <button onClick={() => setUrejam(true)} className="ml-auto inline-flex h-7 items-center gap-1 rounded border border-[#FCD34D] bg-white px-2.5 text-[12px] text-brand-navy hover:border-[#B45309] print:hidden">
+            <Pencil size={12} /> {zacetna ? "Uredi" : "Dodaj opombo"}
+          </button>
+        )}
+      </div>
+      {urejam ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <textarea
+            value={tekst}
+            onChange={(e) => setTekst(e.target.value)}
+            rows={3}
+            autoFocus
+            placeholder="Kar starši sporočijo naknadno — npr. ob petkih ga pobere babica"
+            className="w-full resize-y rounded border border-[#FCD34D] bg-white px-2.5 py-2 text-[14px] outline-none focus:border-brand-orange"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={shrani} disabled={shranjujem} className="inline-flex h-9 items-center gap-1.5 rounded bg-brand-orange px-4 text-[13px] font-bold text-white hover:bg-[#C2410C] disabled:opacity-50">
+              {shranjujem && <Loader2 size={13} className="animate-spin" />} Shrani opombo
+            </button>
+            <button onClick={() => { setTekst(zacetna); setUrejam(false); }} className="h-9 rounded px-3 text-[13px] text-[#5B6B7B] hover:text-brand-navy">Prekliči</button>
+            {napaka && <span className="text-[12px] text-[#991B1B]">{napaka}</span>}
+          </div>
+        </div>
+      ) : zacetna ? (
+        <p className="mt-1 whitespace-pre-line text-[13px] text-[#1B2733]">{zacetna}</p>
+      ) : (
+        <p className="mt-1 text-[12px] text-[#8A6A2E]">Še ni opombe. Starši je ne vidijo — prikaže se v seznamih in izvozu.</p>
+      )}
+    </div>
+  );
+}
+
 function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi: () => void }) {
   const [d, setD] = useState<any>(null);
   const [napaka, setNapaka] = useState("");
@@ -188,8 +253,8 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
     ["Datum rojstva", datum(p.otrok_rojstvo)],
     ["Predznanje", p.otrok_znanje || "—"],
     ["Naslov", [p.naslov, p.posta].filter(Boolean).join(", ") || "—"],
-    ["Opomba starša", p.opomba || "—"],
-    ...Object.entries(dodatno).map(([k, v]) => [k, v === true ? "Da" : v === false ? "Ne" : String(v ?? "—")] as [string, string]),
+    ["Opomba starša", opombaStarsa(p.opomba, p.dodatno) || "—"],
+    ...dodatnaPolja(p).map(([k, v]) => [k, v || "—"] as [string, string]),
   ];
 
   const sekcije = [
@@ -256,6 +321,12 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
         </div>
         {sporocilo && <span className={`text-[12px] ${sporocilo.startsWith("✓") ? "text-[#15803D]" : "text-[#991B1B]"}`}>{sporocilo}</span>}
       </div>
+
+      <OpombaSole
+        id={p.id}
+        zacetna={p.opomba_interna || ""}
+        shranjeno={(t) => { setD({ ...d, prijava: { ...d.prijava, opomba_interna: t || null } }); osvezi(); }}
+      />
 
       {/* Info okvirčki */}
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-5">
@@ -626,10 +697,10 @@ function Tecajniki() {
                   </div>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+                  <table className="w-full min-w-[900px] border-collapse text-left text-[13px]">
                     <thead>
                       <tr className="border-b border-[#DDE3EA] bg-white">
-                        {["#", "Otrok", "Starost", "Skupina / termin", "Starš", "Telefon", "E-pošta", "Status"].map((h) => (
+                        {["#", "Otrok", "Starost", "Skupina / termin", "Starš", "Telefon", "E-pošta", "Opombe", "Status"].map((h) => (
                           <th key={h} className="whitespace-nowrap px-3 py-2 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#5B6B7B]">{h}</th>
                         ))}
                       </tr>
@@ -647,6 +718,15 @@ function Tecajniki() {
                           </td>
                           <td className="px-3 py-2">
                             {z.email ? <a href={`mailto:${z.email}`} onClick={(e) => e.stopPropagation()} className="break-all hover:text-[#C2410C]">{z.email}</a> : "—"}
+                          </td>
+                          <td className="min-w-[160px] max-w-[260px] px-3 py-2 text-[12px]">
+                            {dodatnaPolja(z).filter(([k]) => !/paket|karta/i.test(k)).map(([k, v]) => (
+                              <div key={k} className="truncate text-[#5B6B7B]" title={`${k}: ${v}`}>{k}: <span className="text-brand-navy">{v}</span></div>
+                            ))}
+                            {z.opomba_interna && (
+                              <div className="mt-0.5 line-clamp-2 rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[#92400E]" title={z.opomba_interna}>📝 {z.opomba_interna}</div>
+                            )}
+                            {!z.opomba_interna && !dodatnaPolja(z).some(([k]) => !/paket|karta/i.test(k)) && "—"}
                           </td>
                           <td className="px-3 py-2"><Znacka status={z.status} /></td>
                         </tr>

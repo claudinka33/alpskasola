@@ -150,6 +150,15 @@ export default async function PrijavaPage({ params }: Props) {
         </div>
       </div>
 
+      {p.opomba_interna && (
+        <div className="bg-white rounded-2xl border border-amber-200 p-6 mb-4">
+          <h2 className="text-sm font-bold text-brand-navy mb-3">📝 Opomba Alpske šole</h2>
+          <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-slate-700 whitespace-pre-line">
+            {p.opomba_interna}
+          </div>
+        </div>
+      )}
+
       {p.opomba && (
         <div className="bg-white rounded-2xl border border-slate-200/70 p-6 mb-4">
           <h2 className="text-sm font-bold text-brand-navy mb-3">Opomba</h2>
