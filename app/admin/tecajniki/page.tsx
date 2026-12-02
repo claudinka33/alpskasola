@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, ArrowLeft, Pencil, StickyNote, Mail, Phone, Printer, ExternalLink, Loader2, FileText, FileSpreadsheet } from "lucide-react";
-import { izvoziExcel, izvoziPdf, skupinaPrijave, vrsticeZaIzvoz, opombaStarsa, dodatnaPolja, type PrijavaZaIzvoz } from "@/lib/izvozPrijav";
+import { izvoziExcel, izvoziPdf, skupinaPrijave, vrsticeZaIzvoz, opombaStarsa, dodatnaPolja, podatkiPrijavnice as vsiPodatkiPrijavnice, type PrijavaZaIzvoz } from "@/lib/izvozPrijav";
 
 type Vrstica = PrijavaZaIzvoz & {
   id: number; program: string; program_naziv: string; otrok_ime: string; otrok_priimek: string;
@@ -271,6 +271,39 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
     setTimeout(() => document.getElementById(k)?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   };
 
+  // Čist izpis kartice v novem oknu (brez menijev administracije) → Natisni / Shrani kot PDF
+  const natisniKartico = () => {
+    const esc = (v: any) =>
+      String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string)).replace(/\n/g, "<br>");
+    const tabela = (vrstice: [string, any][]) =>
+      `<table class="kv">${vrstice.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v || "—")}</td></tr>`).join("")}</table>`;
+    const opStarsa = opombaStarsa(p.opomba, p.dodatno);
+    const html = `<!doctype html><html lang="sl"><head><meta charset="utf-8"><title>${esc(ime)} — ${esc(p.program_naziv)}</title>
+<style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1B2733;margin:0}
+h1{font-size:20px;color:#0C2340;margin:0}h2{font-size:13px;color:#0C2340;margin:16px 0 6px;border-bottom:2px solid #0C2340;padding-bottom:3px}
+.pod{color:#5B6B7B;margin:2px 0 10px}table{width:100%;border-collapse:collapse}
+.kv th{width:34%;text-align:left;font-weight:normal;color:#5B6B7B;padding:4px 6px;border-bottom:1px solid #E5E9EF;vertical-align:top}
+.kv td{padding:4px 6px;border-bottom:1px solid #E5E9EF;font-weight:bold;vertical-align:top}
+.op{border:1px solid #DDE3EA;border-radius:6px;padding:8px 10px;white-space:normal}
+.sola{background:#FFFBEB;border-color:#FCD34D;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ls th{background:#F1F4F8;text-align:left;padding:4px 6px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ls td{padding:4px 6px;border-bottom:1px solid #E5E9EF}</style></head><body>
+<h1>${esc(ime)}</h1>
+<p class="pod">${esc(p.program_naziv)} · ${esc(termin)} · status: ${esc(STATUSI[p.status]?.label || p.status)} · prijava #${p.id}, oddana ${esc(datum(p.ustvarjeno))}</p>
+<h2>Otrok</h2>${tabela([["Ime in priimek", ime], ["Datum rojstva", datum(p.otrok_rojstvo)], ["Starost", starost(p.otrok_rojstvo)]])}
+<h2>Starš</h2>${tabela([["Ime in priimek", `${p.starsi_ime} ${p.starsi_priimek}`], ["Telefon", p.telefon], ["E-pošta", p.email], ["Naslov", [p.naslov, p.posta].filter(Boolean).join(", ")]])}
+<h2>Podatki s prijavnice</h2>${tabela(vsiPodatkiPrijavnice(p).filter(([k]) => k !== "Naslov"))}
+<h2>Opomba starša</h2><div class="op">${esc(opStarsa || "—")}</div>
+<h2>Opomba Alpske šole</h2><div class="op sola">${esc(p.opomba_interna || "—")}</div>
+${d.placila.length ? `<h2>Plačila</h2><table class="ls"><tr><th>Obdobje</th><th>Znesek</th><th>Stanje</th><th>Datum</th></tr>${d.placila.map((x: any) => `<tr><td>${esc(x.mesec)}</td><td>${esc(evri(x.znesek))}</td><td>${x.placano ? "Plačano" : "Odprto"}</td><td>${esc(datum(x.datum))}</td></tr>`).join("")}</table>` : ""}
+${d.prisotnost.length ? `<h2>Prisotnost</h2><p>${prisotni} od ${d.prisotnost.length} vadb</p>` : ""}
+<script>window.onload=function(){setTimeout(function(){window.print()},200)}</script></body></html>`;
+    const w = window.open("", "_blank");
+    if (!w) return alert("Brskalnik je blokiral novo okno. Dovoli pojavna okna za to stran in poskusi znova.");
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  };
+
   const gumb = "inline-flex h-7 items-center gap-1 rounded border border-[#C9D2DD] bg-white px-2.5 text-[12px] text-brand-navy hover:border-brand-navy";
 
   return (
@@ -286,7 +319,7 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
           <Link href={`/admin/prijave/${p.id}/uredi`} className={gumb}><Pencil size={12} /> Uredi</Link>
           {p.email && <a href={`mailto:${p.email}`} className={gumb}><Mail size={12} /> E-pošta</a>}
           {p.telefon && <a href={`tel:${p.telefon}`} className={gumb}><Phone size={12} /> Pokliči</a>}
-          <button onClick={() => window.print()} className={gumb}><Printer size={12} /> Natisni</button>
+          <button onClick={natisniKartico} className={gumb}><Printer size={12} /> Natisni</button>
           <Link href={`/admin/prijave/${p.id}`} className={gumb}><ExternalLink size={12} /> Prijava</Link>
         </div>
       </div>
