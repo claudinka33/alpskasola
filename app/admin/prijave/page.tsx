@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import PrijaveZavihki from "../PrijaveZavihki";
 import { Search, Filter, Download, Plus, Loader2, X, Phone, Mail, Calendar, ChevronDown, ListChecks, Printer, Trash2, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
 import { izvoziPdf as izvoziPdfPrijav, opombaStarsa } from "@/lib/izvozPrijav";
 
@@ -277,6 +279,10 @@ export default function PrijavePage() {
     ? prijave.filter((p) => terminKljuc(p.termin) === filterTermin)
     : prijave;
 
+  // Klik na otroka odpre isto kartico kot v Tečajnikih (en pogled za vse)
+  const router = useRouter();
+  const odpriKartico = (id: number) => router.push(`/admin/tecajniki?id=${id}`);
+
   // Izpis za tiskanje — vsi podatki s prijavnice, opomba starša in opomba šole
   const natisniSeznam = () => {
     const naslov = [
@@ -298,6 +304,7 @@ export default function PrijavePage() {
 
   return (
     <div>
+      <PrijaveZavihki />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 mb-6">
         <div>
@@ -453,7 +460,7 @@ export default function PrijavePage() {
                 return (
                   <li
                     key={p.id}
-                    onClick={() => setIzbrana(p)}
+                    onClick={() => odpriKartico(p.id)}
                     className="flex items-center gap-3 bg-slate-50 hover:bg-orange-50/50 rounded-xl px-4 py-3 cursor-pointer"
                   >
                     <span className="text-sm font-bold text-slate-400 w-7 shrink-0">{i + 1}.</span>
@@ -561,7 +568,7 @@ export default function PrijavePage() {
 
                   <div className="flex items-center gap-2 mt-3">
                     <button
-                      onClick={() => setIzbrana(p)}
+                      onClick={() => odpriKartico(p.id)}
                       className="inline-flex items-center gap-1 text-xs font-bold text-brand-navy border border-slate-200 rounded-lg px-3 py-2"
                     >
                       Podrobnosti
@@ -611,7 +618,7 @@ export default function PrijavePage() {
                   return (
                     <tr
                       key={p.id}
-                      onClick={() => setIzbrana(p)}
+                      onClick={() => odpriKartico(p.id)}
                       className="border-b border-slate-100 hover:bg-orange-50/30 cursor-pointer transition-colors"
                     >
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>

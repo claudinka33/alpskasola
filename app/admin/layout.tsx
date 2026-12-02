@@ -33,8 +33,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Prijave",
       postavke: [
         // Kartica tečajnika (master–detail) z izvozom PDF/Excel — vidi jo, kdor vidi oddane prijave
-        { kljuc: "prijave", href: "/admin/tecajniki", label: "Tečajniki", tudi: ["/admin/izvoz"] },
-        { kljuc: "prijave", href: "/admin/prijave", label: "Oddane prijave" },
+        // En meni za prijave: zavihka »Po programih« (Tečajniki) in »Tabela prijav«
+        { kljuc: "prijave", href: "/admin/tecajniki", label: "Tečajniki", tudi: ["/admin/izvoz", "/admin/prijave"] },
       ].filter((p) => vidi(p.kljuc)),
     },
     {

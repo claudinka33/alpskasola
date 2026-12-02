@@ -4,6 +4,7 @@
 // Kartica je samo za branje; urejanje ostane na obstoječih straneh (Uredi prijavo, Plačila, Prisotnost).
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import PrijaveZavihki from "../PrijaveZavihki";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, ArrowLeft, Pencil, StickyNote, Mail, Phone, Printer, ExternalLink, Loader2, FileText, FileSpreadsheet } from "lucide-react";
 import { izvoziExcel, izvoziPdf, skupinaPrijave, vrsticeZaIzvoz, opombaStarsa, dodatnaPolja, podatkiPrijavnice as vsiPodatkiPrijavnice, type PrijavaZaIzvoz } from "@/lib/izvozPrijav";
@@ -575,7 +576,9 @@ function Tecajniki() {
   const aktivenId = izbranId || 0;
 
   return (
-    <div className="flex min-h-[calc(100vh-80px)] gap-3">
+    <>
+    <PrijaveZavihki />
+    <div className="flex min-h-[calc(100vh-130px)] gap-3">
       {/* Seznam */}
       <section
         aria-label="Seznam tečajnikov"
@@ -778,6 +781,7 @@ function Tecajniki() {
         )}
       </div>
     </div>
+    </>
   );
 }
 
