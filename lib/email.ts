@@ -444,3 +444,29 @@ export async function posljiPotrjenoStarsu(p: PrijavaEmail, programNaziv: string
     replyTo: SOLA,
   });
 }
+
+// === Vabilo učitelju / nastavitev gesla ===
+// Povezava velja 7 dni. novo=true → vabilo, sicer pozabljeno geslo.
+export async function posljiPovezavoZaGeslo(o: { email: string; ime: string; povezava: string; novo: boolean }) {
+  const naslov = o.novo ? "Dobrodošel v ekipi Alpske šole!" : "Nastavi novo geslo";
+  const uvod = o.novo
+    ? "Alpska šola te je dodala kot učitelja. Ko si nastaviš geslo, boš na telefonu vpisoval prisotnost svojih skupin."
+    : "Prejeli smo prošnjo za novo geslo. Če je nisi poslal ti, ta e-mail preprosto prezri.";
+  const body = `
+    <p style="margin:0 0 12px;color:${NAVY};font-size:21px;font-weight:800;">${escapeHtml(naslov)}</p>
+    <p style="margin:0 0 6px;color:#475569;font-size:14px;line-height:1.6;">Živijo ${escapeHtml(o.ime)},</p>
+    <p style="margin:0 0 22px;color:#475569;font-size:14px;line-height:1.6;">${escapeHtml(uvod)}</p>
+    <p style="margin:0 0 22px;text-align:center;">
+      <a href="${o.povezava}" style="display:inline-block;background:${ORANGE};color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;padding:14px 26px;border-radius:10px;">
+        ${o.novo ? "Nastavi geslo in se prijavi" : "Nastavi novo geslo"}
+      </a>
+    </p>
+    <p style="margin:0 0 6px;color:#64748b;font-size:12px;line-height:1.6;">Tvoj e-naslov za prijavo: <strong style="color:${NAVY};">${escapeHtml(o.email)}</strong></p>
+    <p style="margin:0;color:#94a3b8;font-size:12px;line-height:1.6;">Povezava velja 7 dni. Če gumb ne deluje, kopiraj v brskalnik:<br>${escapeHtml(o.povezava)}</p>`;
+  await posljiEmail({
+    to: o.email,
+    subject: o.novo ? "Vabilo: prisotnost Alpske šole" : "Nastavi novo geslo — Alpska šola",
+    html: ovojnica(body),
+    replyTo: SOLA,
+  });
+}

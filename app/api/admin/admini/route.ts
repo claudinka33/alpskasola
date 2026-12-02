@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     await sql`ALTER TABLE admini ADD COLUMN IF NOT EXISTS pravice TEXT;`;
     await sql`
       INSERT INTO admini (ime, email, geslo_hash, vloga, pravice)
-      VALUES (${ime}, ${email}, ${hash}, ${vloga === "admin" ? "admin" : "zaposleni"},
+      VALUES (${ime}, ${email}, ${hash}, ${vloga === "admin" ? "admin" : vloga === "ucitelj" ? "ucitelj" : "zaposleni"},
               ${JSON.stringify(cistePravice)});
     `;
     return NextResponse.json({ ok: true });
@@ -90,7 +90,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Ta email že uporablja drug uporabnik." }, { status: 409 });
     }
 
-    const novaVloga = d.vloga === "admin" ? "admin" : "zaposleni";
+    const novaVloga = d.vloga === "admin" ? "admin" : d.vloga === "ucitelj" ? "ucitelj" : "zaposleni";
 
     // Zadnji skrbnik ne sme ostati brez skrbniške vloge
     if (novaVloga !== "admin") {
@@ -132,6 +132,11 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Vsaj en uporabnik mora ostati." }, { status: 400 });
     }
     await sql`DELETE FROM admini WHERE id = ${id};`;
+    try {
+      await sql`DELETE FROM skupina_ucitelji WHERE admin_id = ${id};`;
+    } catch {
+      /* tabela morda še ne obstaja */
+    }
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Napaka" }, { status: 500 });

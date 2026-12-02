@@ -1,5 +1,7 @@
 import { pridobiAdminaSPravicami } from "@/lib/auth";
-import { imaPravico, smeNaPot, jeAdmin } from "@/lib/pravice";
+import { imaPravico, smeNaPot, jeAdmin, jeUcitelj, lahkoVidiEkipo, UCITELJ_DOMOV } from "@/lib/pravice";
+import { redirect } from "next/navigation";
+import UciteljLupina from "./UciteljLupina";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { type Skupina } from "./Meni";
@@ -16,6 +18,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!admin) {
     return <div data-admin className="min-h-screen bg-slate-50">{children}</div>;
+  }
+
+  // Učitelj vidi samo svoje skupine — vse ostalo ga preusmeri tja
+  if (jeUcitelj(admin)) {
+    if (!sme) redirect(UCITELJ_DOMOV);
+    return (
+      <div className={inter.variable}>
+        <UciteljLupina ime={admin.ime} ekipa={lahkoVidiEkipo(admin)}>{children}</UciteljLupina>
+      </div>
+    );
   }
 
   // Prijavnica = en modul z zavihki (programi, polja, termini, rojstni dan, potrditveni e-mail).
@@ -40,18 +52,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     {
       label: "Vodenje skupin",
       postavke: [
-        { kljuc: "prisotnost", href: "/admin/prisotnost", label: "Prisotnost" },
-        { kljuc: "prisotnost", href: "/admin/prisotnost/skupine", label: "Skupine in ekipe" },
+        // Prisotnost = en modul z zavihki: hitri vnos (telefon), vadbe, skupine, treningi ekipe
+        { kljuc: "prisotnost", href: "/admin/prisotnost", label: "Prisotnost", tudi: ["/admin/vadba", "/admin/ekipa"] },
         { kljuc: "placila", href: "/admin/placila", label: "Plačila" },
         { kljuc: "ure", href: "/admin/ure", label: "Ure učiteljev" },
       ].filter((p) => vidi(p.kljuc)),
     },
-    {
-      label: "Tekmovalna ekipa",
-      postavke: [
-        { kljuc: "ekipa", href: "/admin/ekipa", label: "Treningi ekipe" },
-      ].filter((p) => vidi(p.kljuc)),
-    },
+    // Treningi ekipe so zavihek v Prisotnosti; samostojna postavka samo za tiste brez prisotnosti
+    ...(!vidi("prisotnost") && vidi("ekipa")
+      ? [{ label: "Tekmovalna ekipa", postavke: [{ kljuc: "ekipa", href: "/admin/ekipa", label: "Treningi ekipe" }] }]
+      : []),
     {
       label: "Obveščanje",
       postavke: [

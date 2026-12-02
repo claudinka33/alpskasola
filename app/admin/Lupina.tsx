@@ -86,7 +86,8 @@ export default function Lupina({
 
   const spodaj = [
     imaPot("/admin/tecajniki") ? { href: "/admin/tecajniki", label: "Tečajniki", Ikona: UserRound } : { href: "/admin", label: "Pregled", Ikona: LayoutDashboard },
-    imaPot("/admin/prisotnost") ? { href: "/admin/prisotnost", label: "Prisotnost", Ikona: CheckCircle2 } : null,
+    // Na telefonu Prisotnost odpre hitri vnos (velike kljukice)
+    imaPot("/admin/prisotnost") ? { href: "/admin/vadba", za: "/admin/prisotnost", label: "Prisotnost", Ikona: CheckCircle2 } : null,
     imaPot("/admin/placila") ? { href: "/admin/placila", label: "Plačila", Ikona: Euro } : null,
   ];
 
@@ -154,7 +155,7 @@ export default function Lupina({
             {meni}
             <div className="mt-auto border-t border-[#DDE3EA] px-3 py-3 text-[12px]">
               <div className="font-semibold text-brand-navy">{ime}</div>
-              <div className="mb-2 text-[11px] text-[#5B6B7B]">{vloga === "admin" ? "Skrbnik" : "Zaposleni"}</div>
+              <div className="mb-2 text-[11px] text-[#5B6B7B]">{vloga === "admin" ? "Skrbnik" : vloga === "ucitelj" ? "Učitelj" : "Zaposleni"}</div>
               <form action="/api/admin/logout" method="POST">
                 <button type="submit" className="inline-flex items-center gap-1.5 text-[#5B6B7B] hover:text-[#C2410C]">
                   <LogOut size={13} /> Odjava
@@ -169,7 +170,7 @@ export default function Lupina({
       <nav aria-label="Hitri meni" className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 items-center border-t border-[#DDE3EA] bg-white pb-[env(safe-area-inset-bottom)] text-center lg:hidden">
         {[spodaj[0], spodaj[1]].map((p, i) =>
           p ? (
-            <Link key={p.href} href={p.href} className={`flex h-full flex-col items-center justify-center gap-0.5 text-[10px] ${trenutna?.href === p.href ? "font-semibold text-brand-navy" : "text-[#5B6B7B]"}`}>
+            <Link key={p.href} href={p.href} className={`flex h-full flex-col items-center justify-center gap-0.5 text-[10px] ${trenutna?.href === ((p as any).za || p.href) ? "font-semibold text-brand-navy" : "text-[#5B6B7B]"}`}>
               <p.Ikona size={18} /> {p.label}
             </Link>
           ) : (

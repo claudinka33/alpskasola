@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import PrisotnostZavihki from "../prisotnost/PrisotnostZavihki";
 import {
   Loader2,
   ArrowLeft,
@@ -513,7 +514,7 @@ export default function EkipaPage() {
     // Otroci, ki niso več aktivni, a so bili ta dan prisotni, ostanejo vidni
     const prikazani = otroci.filter((o) => o.aktiven || prisotni.includes(o.id));
     return (
-      <div className="max-w-2xl mx-auto pb-32">
+      <div className="max-w-3xl pb-32">
         <div className="sticky top-0 z-20 -mx-4 sm:mx-0 px-4 sm:px-0 bg-slate-50/95 backdrop-blur flex items-center justify-between mb-3">
           <button
             onClick={zapriDan}
@@ -729,31 +730,33 @@ export default function EkipaPage() {
   const danesOdprt = treningi.find((t) => t.datum === danes());
 
   return (
-    <div className={`${pogled === "statistika" ? "max-w-6xl" : "max-w-2xl"} mx-auto pb-16`}>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy flex items-center gap-2">
-        <Mountain className="text-brand-orange" /> Treningi ekipe
-      </h1>
-      <p className="text-sm text-slate-500 mb-5">Prisotnost na treningih in tekmah — poklikaš in na koncu pritisneš Shrani.</p>
-
-      {/* Ekipe */}
-      <div className="flex gap-2 overflow-x-auto pb-1 mb-4">
-        {EKIPE.map((e) => (
-          <button
-            key={e}
-            onClick={() => setEkipa(e)}
-            className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap border ${
-              ekipa === e
-                ? "bg-brand-navy text-white border-brand-navy"
-                : "bg-white text-slate-600 border-slate-200"
-            }`}
-          >
-            {e}
-          </button>
-        ))}
+    <div className="pb-16">
+      <PrisotnostZavihki />
+      <div className={`${pogled === "statistika" ? "" : "max-w-3xl"}`}>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="flex items-center gap-1.5 text-[17px] font-bold text-brand-navy">
+          <Mountain size={18} className="text-brand-orange" /> Treningi ekipe
+        </h1>
+        {/* Ekipe */}
+        <div className="flex gap-1 overflow-x-auto">
+          {EKIPE.map((e) => (
+            <button
+              key={e}
+              onClick={() => setEkipa(e)}
+              className={`h-8 rounded-md border px-3 text-[13px] font-bold whitespace-nowrap ${
+                ekipa === e
+                  ? "bg-brand-navy text-white border-brand-navy"
+                  : "bg-white text-[#5B6B7B] border-[#C9D2DD] hover:border-brand-navy"
+              }`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Zavihki */}
-      <div className={`grid ${jeAdmin ? "grid-cols-4" : "grid-cols-3"} gap-1 bg-slate-100 p-1 rounded-xl mb-5`}>
+      <div className={`grid ${jeAdmin ? "grid-cols-4" : "grid-cols-3"} gap-1 rounded-lg border border-[#DDE3EA] bg-white p-1 mb-4`}>
         {[
           { k: "dnevi", l: "Dnevi", i: CalendarDays },
           { k: "otroci", l: `Otroci`, i: Users },
@@ -763,8 +766,8 @@ export default function EkipaPage() {
           <button
             key={k}
             onClick={() => setPogled(k as any)}
-            className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2 rounded-lg text-[11px] sm:text-sm font-bold ${
-              pogled === k ? "bg-white text-brand-navy shadow-sm" : "text-slate-500"
+            className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1.5 rounded-md text-[11px] sm:text-[13px] font-bold ${
+              pogled === k ? "bg-brand-navy text-white" : "text-[#5B6B7B] hover:bg-[#F1F4F8]"
             }`}
           >
             <Ikona size={15} /> {l}
@@ -780,7 +783,7 @@ export default function EkipaPage() {
         <>
           <button
             onClick={() => odpri(danes())}
-            className="w-full bg-brand-orange hover:bg-brand-orange-dark text-white rounded-2xl py-5 text-lg font-extrabold shadow-sm mb-3"
+            className="w-full bg-brand-orange hover:bg-brand-orange-dark text-white rounded-xl py-3.5 text-base font-extrabold shadow-sm mb-3"
           >
             {danesOdprt
               ? "Odpri današnji dan"
@@ -1186,6 +1189,7 @@ export default function EkipaPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

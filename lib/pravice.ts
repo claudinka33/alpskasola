@@ -60,10 +60,17 @@ export function lahkoVidiEkipo(a: { vloga?: string; email?: string } | null) {
   return EKIPA_DOSTOP.includes(String(a.email || "").trim().toLowerCase());
 }
 
+// Učitelj: vidi samo svoje skupine (prisotnost) in po potrebi treninge ekipe
+export function jeUcitelj(a: { vloga?: string } | null) {
+  return a?.vloga === "ucitelj";
+}
+export const UCITELJ_DOMOV = "/admin/vadba";
+
 // Ali uporabnik vidi razdelek s tem ključem
 export function imaPravico(a: AdminSPravicami | null, kljuc: string) {
   if (!a) return false;
   if (kljuc === "ekipa") return lahkoVidiEkipo(a);
+  if (jeUcitelj(a)) return kljuc === "prisotnost";
   if (jeAdmin(a)) return true;
   return a.pravice.includes(kljuc);
 }
@@ -71,8 +78,12 @@ export function imaPravico(a: AdminSPravicami | null, kljuc: string) {
 // Ali uporabnik sme na to pot
 export function smeNaPot(a: AdminSPravicami | null, pot: string) {
   if (!a) return false;
+  const pod = (p: string) => pot === p || pot.startsWith(p + "/");
+  if (jeUcitelj(a)) return pod(UCITELJ_DOMOV) || (pod("/admin/ekipa") && lahkoVidiEkipo(a));
   if (VEDNO_DOSTOPNO.includes(pot)) return true;
   if (jeAdmin(a)) return true;
+  // Telefonski vnos prisotnosti
+  if (pod(UCITELJ_DOMOV)) return a.pravice.includes("prisotnost");
 
   // Najdi razdelek, ki najbolje ustreza poti (npr. /admin/prijave/nova → prijave)
   const zadetek = RAZDELKI.filter((r) => pot === r.pot || pot.startsWith(r.pot + "/")).sort(

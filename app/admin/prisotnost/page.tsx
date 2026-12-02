@@ -23,6 +23,7 @@ import {
   Settings2,
 } from "lucide-react";
 import Link from "next/link";
+import PrisotnostZavihki from "./PrisotnostZavihki";
 import { IskalnikOtrok, StarsVrstica, ustrezaIskanju, PodatkiStarsa } from "@/components/admin/Starsi";
 
 type Program = { id: number; slug: string; naziv: string };
@@ -426,6 +427,7 @@ export default function PrisotnostPage() {
   if (!izbrana) {
     return (
       <div>
+        <PrisotnostZavihki />
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-navy flex items-center gap-2">
@@ -628,6 +630,7 @@ export default function PrisotnostPage() {
 
   return (
     <div>
+      <PrisotnostZavihki />
       <button
         onClick={nazaj}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-orange mb-4"

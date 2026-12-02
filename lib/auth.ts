@@ -11,22 +11,30 @@ export async function preveriGeslo(geslo: string, hash: string) {
   return bcrypt.compare(geslo, hash);
 }
 
-export function ustvariToken(payload: { id: number; email: string; ime: string }) {
+export function ustvariToken(payload: { id: number; email: string; ime: string; vloga?: string }) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: "7d" });
 }
 
 export function preveriToken(token: string) {
   try {
-    return jwt.verify(token, JWT_SECRET) as { id: number; email: string; ime: string };
+    return jwt.verify(token, JWT_SECRET) as { id: number; email: string; ime: string; vloga?: string };
   } catch {
     return null;
   }
 }
 
-export async function pridobiTrenutniAdmin() {
+function prebranToken() {
   const token = cookies().get(COOKIE_NAME)?.value;
   if (!token) return null;
   return preveriToken(token);
+}
+
+// Prijavljen uporabnik CMS-ja. Učitelji sem ne spadajo — oni dostopajo samo
+// do svojih skupin (prek pridobiAdminaSPravicami in preverjanja skupin).
+export async function pridobiTrenutniAdmin() {
+  const t = prebranToken();
+  if (!t || t.vloga === "ucitelj") return null;
+  return t;
 }
 
 export async function nastaviSession(token: string) {
@@ -46,7 +54,7 @@ export async function pocistiSession() {
 // Sveži podatki o prijavljenem uporabniku, skupaj z vlogo in pravicami.
 // Beremo iz baze, da sprememba pravic velja takoj, brez ponovne prijave.
 export async function pridobiAdminaSPravicami(): Promise<AdminSPravicami | null> {
-  const osnova = await pridobiTrenutniAdmin();
+  const osnova = prebranToken();
   if (!osnova) return null;
   try {
     await sql`ALTER TABLE admini ADD COLUMN IF NOT EXISTS pravice TEXT;`;
@@ -62,6 +70,7 @@ export async function pridobiAdminaSPravicami(): Promise<AdminSPravicami | null>
     }
     return { id: a.id, ime: a.ime, email: a.email, vloga: a.vloga, pravice };
   } catch {
-    return { id: osnova.id, ime: osnova.ime, email: osnova.email, vloga: "admin", pravice: [] };
+    // Baza ni dosegljiva: zaupamo vlogi iz žetona (učitelj ostane učitelj)
+    return { id: osnova.id, ime: osnova.ime, email: osnova.email, vloga: osnova.vloga === "ucitelj" ? "ucitelj" : "admin", pravice: [] };
   }
 }

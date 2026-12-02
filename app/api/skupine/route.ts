@@ -2,6 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { skupinePrograma, ustvariSkupino, urediSkupino, izbrisiSkupino, premakniVecOtrok } from "@/lib/moduli";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
 import { imaPravico, jeAdmin } from "@/lib/pravice";
+import { uciteljiSkupin, nastaviUciteljeSkupine, moznUcitelji } from "@/lib/uciteljskiDostop";
+
+// Učitelji skupine: izbrani uporabniki (admin_ids) + morebitna imena brez prijave
+async function shraniUcitelje(id: number, d: any) {
+  if (!Array.isArray(d.ucitelji_ids)) return;
+  const ids = d.ucitelji_ids.map((x: any) => parseInt(x)).filter(Boolean);
+  const imena = Array.isArray(d.ucitelji_imena) ? d.ucitelji_imena.map(String) : [];
+  await nastaviUciteljeSkupine(id, ids, imena);
+}
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +30,14 @@ export async function GET(req: NextRequest) {
     const program = req.nextUrl.searchParams.get("program");
     if (!program) return NextResponse.json({ error: "Manjka program" }, { status: 400 });
     const a = await pridobiAdminaSPravicami();
-    return NextResponse.json({ ...(await skupinePrograma(program)), admin: jeAdmin(a) });
+    const podatki = await skupinePrograma(program);
+    const ucitelji = await uciteljiSkupin(podatki.skupine.map((s: any) => s.id));
+    return NextResponse.json({
+      ...podatki,
+      skupine: podatki.skupine.map((s: any) => ({ ...s, ucitelji_uporabniki: ucitelji[s.id] || [] })),
+      mozni_ucitelji: jeAdmin(a) ? await moznUcitelji() : [],
+      admin: jeAdmin(a),
+    });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
@@ -37,6 +53,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Vpiši ime skupine." }, { status: 400 });
     }
     const id = await ustvariSkupino({ ...d, naziv: String(d.naziv).trim() });
+    await shraniUcitelje(id, d);
     return NextResponse.json({ uspeh: true, id });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
@@ -55,6 +72,7 @@ export async function PUT(req: NextRequest) {
     } else if (d.akcija === "uredi") {
       if (!d.id || !String(d.naziv || "").trim()) return NextResponse.json({ error: "Manjka ime" }, { status: 400 });
       await urediSkupino(parseInt(d.id), { ...d, naziv: String(d.naziv).trim() });
+      await shraniUcitelje(parseInt(d.id), d);
     } else {
       return NextResponse.json({ error: "Neznana akcija" }, { status: 400 });
     }

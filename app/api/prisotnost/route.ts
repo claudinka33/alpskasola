@@ -16,7 +16,16 @@ import {
 } from "@/lib/moduli";
 import { sql } from "@vercel/postgres";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
-import { jeAdmin } from "@/lib/pravice";
+import { jeAdmin, imaPravico, jeUcitelj } from "@/lib/pravice";
+import { dovoljeniTermini, smeTermin, smeSrecanje, zagotoviUciteljskeTabele } from "@/lib/uciteljskiDostop";
+
+// Kdo sme do prisotnosti: uporabniki s pravico. Učitelj samo do svojih skupin.
+async function uporabnik() {
+  const a = await pridobiAdminaSPravicami();
+  if (!a || !imaPravico(a, "prisotnost")) return null;
+  return a;
+}
+const NI_DOSTOPA = () => NextResponse.json({ error: "Ni dostopa do te skupine." }, { status: 403 });
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -67,10 +76,19 @@ async function preveriZaklep(srecanje_id: number) {
 // GET ?ure=1&program=..&od=..&do=..  -> ure po učiteljih
 export async function GET(req: NextRequest) {
   try {
+    const a = await uporabnik();
+    if (!a) return NextResponse.json({ error: "Ni dostopa" }, { status: 401 });
+    await zagotoviUciteljskeTabele();
     const s = req.nextUrl.searchParams;
     if (s.get("pregled")) {
-      return NextResponse.json({ skupine: await pregledSkupin() });
+      const dovoljeni = await dovoljeniTermini(a);
+      const vse = await pregledSkupin();
+      return NextResponse.json({ skupine: dovoljeni === null ? vse : vse.filter((x) => dovoljeni.includes(x.id)) });
     }
+    if (s.get("ure") && jeUcitelj(a)) return NI_DOSTOPA();
+    if (s.get("povzetek") && !(await smeTermin(a, parseInt(s.get("povzetek")!)))) return NI_DOSTOPA();
+    if (s.get("srecanje") && !(await smeSrecanje(a, parseInt(s.get("srecanje")!)))) return NI_DOSTOPA();
+    if (s.get("termin") && !(await smeTermin(a, parseInt(s.get("termin")!)))) return NI_DOSTOPA();
     if (s.get("ure")) {
       const ure = await ureUciteljev(
         s.get("program") || undefined,
@@ -114,7 +132,11 @@ export async function GET(req: NextRequest) {
 // POST { program_slug, termin_id, datum } -> odpre (ali najde) srečanje
 export async function POST(req: NextRequest) {
   try {
+    const a = await uporabnik();
+    if (!a) return NextResponse.json({ error: "Ni dostopa" }, { status: 401 });
+    await zagotoviUciteljskeTabele();
     const d = await req.json();
+    if (d.termin_id && !(await smeTermin(a, parseInt(d.termin_id)))) return NI_DOSTOPA();
     if (!d.termin_id || !d.datum) {
       return NextResponse.json({ error: "Manjka termin ali datum" }, { status: 400 });
     }
@@ -132,7 +154,13 @@ export async function POST(req: NextRequest) {
 // PUT { akcija: 'kljukica' | 'srecanje' | 'gost' | 'odstrani' | 'premakni', ... }
 export async function PUT(req: NextRequest) {
   try {
+    const a = await uporabnik();
+    if (!a) return NextResponse.json({ error: "Ni dostopa" }, { status: 401 });
+    await zagotoviUciteljskeTabele();
     const d = await req.json();
+    // Trajni premik otroka v drugo skupino ureja samo Alpska šola, ne učitelj
+    if (d.akcija === "premakni" && jeUcitelj(a)) return NI_DOSTOPA();
+    if (d.akcija !== "premakni" && !(await smeSrecanje(a, parseInt(d.srecanje_id) || 0))) return NI_DOSTOPA();
     if (d.akcija !== "premakni") {
       const zavrnitev = await preveriZaklep(parseInt(d.srecanje_id) || 0);
       if (zavrnitev) return zavrnitev;
@@ -156,6 +184,7 @@ export async function PUT(req: NextRequest) {
           opomba: d.opomba || null,
           prisotnost: Array.isArray(d.prisotnost) ? d.prisotnost : [],
         });
+        await sql`UPDATE srecanja SET shranjeno_ob = now() WHERE id = ${d.srecanje_id};`;
         break;
       case "gost":
         await dodajGosta(d.srecanje_id, d.prijava_id);
@@ -177,8 +206,11 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    const a = await uporabnik();
+    if (!a) return NextResponse.json({ error: "Ni dostopa" }, { status: 401 });
     const id = parseInt(req.nextUrl.searchParams.get("srecanje") || "0");
     if (!id) return NextResponse.json({ error: "Manjka id" }, { status: 400 });
+    if (jeUcitelj(a)) return NI_DOSTOPA();
     const zavrnitev = await preveriZaklep(id);
     if (zavrnitev) return zavrnitev;
     await izbrisiSrecanje(id);

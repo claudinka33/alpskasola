@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Napačni podatki" }, { status: 401 });
     }
 
-    const token = ustvariToken({ id: admin.id, email: admin.email, ime: admin.ime });
+    const token = ustvariToken({ id: admin.id, email: admin.email, ime: admin.ime, vloga: admin.vloga });
     await nastaviSession(token);
 
     return NextResponse.json({ uspeh: true, ime: admin.ime });

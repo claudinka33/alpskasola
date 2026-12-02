@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Pozabljeno from "./Pozabljeno";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Loader2, AlertCircle, Lock } from "lucide-react";
@@ -110,9 +111,7 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Pozabljeno geslo? Pokliči 064 230 888
-        </p>
+        <Pozabljeno privzetiEmail={email} />
       </div>
     </main>
   );

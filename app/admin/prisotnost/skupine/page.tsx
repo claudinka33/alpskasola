@@ -4,13 +4,20 @@
 // in jim določi stalnega učitelja. Učitelji nato v Prisotnosti odprejo svojo skupino.
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import PrisotnostZavihki from "../PrisotnostZavihki";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Plus, Loader2, Pencil, Trash2, Users, CheckCircle2, Search, X } from "lucide-react";
 
 type Skupina = {
   id: number; naziv: string; ucitelj: string | null; dan: string | null; ura: string | null;
   lokacija: string | null; aktiven: boolean; na_strani: boolean; st_otrok: number; st_vadb: number;
+  ucitelji_uporabniki?: { id: number; ime: string }[];
+  // samo v obrazcu
+  ucitelji_ids?: number[]; ucitelji_imena?: string[];
 };
+type MozenUcitelj = { id: number; ime: string; email: string; vloga: string };
+// Imena učiteljev skupine (shranjena z »;«)
+const imenaUciteljev = (s: { ucitelj: string | null }) => (s.ucitelj || "").split(";").map((x) => x.trim()).filter(Boolean);
 type Otrok = {
   id: number; otrok_ime: string; otrok_priimek: string; otrok_rojstvo: string | null;
   otrok_znanje: string | null; termin_id: number | null; status: string;
@@ -43,7 +50,7 @@ function Stran() {
   const [skupine, setSkupine] = useState<Skupina[]>([]);
   const [otroci, setOtroci] = useState<Otrok[]>([]);
   const [admin, setAdmin] = useState(false);
-  const [ucitelji, setUcitelji] = useState<string[]>([]);
+  const [mozni, setMozni] = useState<MozenUcitelj[]>([]);
   const [nalagam, setNalagam] = useState(true);
   const [napaka, setNapaka] = useState("");
   const [filter, setFilter] = useState<"brez" | "vsi" | number>("brez");
@@ -56,7 +63,6 @@ function Stran() {
 
   useEffect(() => {
     fetch("/api/programi").then((r) => r.json()).then((d) => setProgrami(d.programi || []));
-    fetch("/api/ucitelji").then((r) => r.json()).then((d) => setUcitelji((d.ucitelji || []).filter((u: any) => u.aktiven !== false).map((u: any) => u.ime)));
   }, []);
 
   const nalozi = async (prog = program) => {
@@ -67,6 +73,7 @@ function Stran() {
       setNapaka("");
       setSkupine(d.skupine || []);
       setOtroci(d.otroci || []);
+      setMozni(d.mozni_ucitelji || []);
       setAdmin(!!d.admin);
     } finally {
       setNalagam(false);
@@ -118,6 +125,21 @@ function Stran() {
     }
   };
 
+  const odpriUrejanje = (s: Skupina) => {
+    const uporabniki = s.ucitelji_uporabniki || [];
+    setObrazec({
+      ...s,
+      ucitelji_ids: uporabniki.map((u) => u.id),
+      ucitelji_imena: imenaUciteljev(s).filter((i) => !uporabniki.some((u) => u.ime === i)),
+    });
+  };
+  const preklopiUcitelja = (id: number) =>
+    setObrazec((o) => {
+      if (!o) return o;
+      const ids = o.ucitelji_ids || [];
+      return { ...o, ucitelji_ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] };
+    });
+
   const shraniSkupino = async () => {
     if (!obrazec?.naziv?.trim()) return alert("Vpiši ime skupine.");
     setDelam(true);
@@ -164,16 +186,14 @@ function Stran() {
 
   return (
     <div className="min-w-0 pb-32">
-      <Link href="/admin/prisotnost" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-brand-orange">
-        <ArrowLeft size={15} /> Prisotnost
-      </Link>
+      <PrisotnostZavihki />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-extrabold text-brand-navy"><Users size={24} className="text-brand-orange" /> Skupine in ekipe</h1>
           <p className="mt-1 text-sm text-slate-600">Razdeli otroke v skupine in vsaki določi učitelja. Učitelj potem v Prisotnosti odpre svojo skupino.</p>
         </div>
         {admin && (
-          <button onClick={() => setObrazec({ naziv: `Skupina ${skupine.length + 1}` })} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-bold text-white">
+          <button onClick={() => setObrazec({ naziv: `Skupina ${skupine.length + 1}`, ucitelji_ids: [], ucitelji_imena: [] })} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-bold text-white">
             <Plus size={16} /> Nova skupina
           </button>
         )}
@@ -279,7 +299,7 @@ function Stran() {
                   <button onClick={() => setFilter(s.id)} className="min-w-0 flex-1 text-left">
                     <div className="font-extrabold text-brand-navy">{s.naziv}</div>
                     <div className="text-xs text-slate-500">
-                      {[s.ucitelj ? `👤 ${s.ucitelj}` : "Brez učitelja", [s.dan, s.ura].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+                      {[imenaUciteljev(s).length ? `👤 ${imenaUciteljev(s).join(", ")}` : "⚠️ Brez učitelja", [s.dan, s.ura].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
                     </div>
                   </button>
                   <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-800"><Users size={12} /> {s.st_otrok}</span>
@@ -290,7 +310,7 @@ function Stran() {
                   </Link>
                   {admin && (
                     <>
-                      <button onClick={() => setObrazec(s)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-navy"><Pencil size={12} /> Uredi</button>
+                      <button onClick={() => odpriUrejanje(s)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-brand-navy"><Pencil size={12} /> Uredi</button>
                       {s.st_vadb === 0 && !s.aktiven && !s.na_strani && (
                         <button onClick={() => izbrisi(s)} className="ml-auto p-1.5 text-slate-400 hover:text-red-600" title="Izbriši skupino"><Trash2 size={15} /></button>
                       )}
@@ -328,16 +348,50 @@ function Stran() {
       {/* Obrazec za skupino */}
       {obrazec && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setObrazec(null)}>
-          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="mb-4 text-lg font-extrabold text-brand-navy">{obrazec.id ? "Uredi skupino" : "Nova skupina"}</h2>
             <div className="space-y-3">
               <label className="block text-xs font-semibold text-slate-600">Ime skupine
                 <input autoFocus value={obrazec.naziv || ""} onChange={(e) => setObrazec({ ...obrazec, naziv: e.target.value })} placeholder="npr. Začetniki 1, Ekipa Medvedki" className={`${I} mt-1`} />
               </label>
-              <label className="block text-xs font-semibold text-slate-600">Učitelj
-                <input list="ucitelji-seznam" value={obrazec.ucitelj || ""} onChange={(e) => setObrazec({ ...obrazec, ucitelj: e.target.value })} placeholder="Ime učitelja" className={`${I} mt-1`} />
-                <datalist id="ucitelji-seznam">{ucitelji.map((u) => <option key={u} value={u} />)}</datalist>
-              </label>
+              <div>
+                <div className="text-xs font-semibold text-slate-600">Učitelji te skupine</div>
+                <p className="mb-2 text-[11px] text-slate-500">Izbrani vidijo to skupino na svojem telefonu in v njej vpisujejo prisotnost.</p>
+                {mozni.length === 0 ? (
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                    Še ni učiteljev. Dodaš jih v <Link href="/admin/admini" className="font-bold text-brand-orange underline">Uporabniki → Povabi učitelja</Link>.
+                  </p>
+                ) : (
+                  <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+                    {mozni.map((u) => {
+                      const izbran = (obrazec.ucitelji_ids || []).includes(u.id);
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => preklopiUcitelja(u.id)}
+                          className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${izbran ? "border-brand-orange bg-orange-50 text-brand-navy" : "border-slate-200 text-slate-600"}`}
+                        >
+                          {izbran ? "✓ " : ""}{u.ime}
+                          {u.vloga !== "ucitelj" && <span className="ml-1 text-[10px] font-normal text-slate-400">({u.vloga === "admin" ? "admin" : "zaposleni"})</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {(obrazec.ucitelji_imena || []).length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                    Brez prijave:
+                    {(obrazec.ucitelji_imena || []).map((i) => (
+                      <span key={i} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1">
+                        {i}
+                        <button type="button" onClick={() => setObrazec({ ...obrazec, ucitelji_imena: (obrazec.ucitelji_imena || []).filter((x) => x !== i) })} aria-label={`Odstrani ${i}`}><X size={12} /></button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <Link href="/admin/admini" className="mt-2 inline-block text-xs font-bold text-emerald-700 underline underline-offset-2">+ Povabi novega učitelja</Link>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block text-xs font-semibold text-slate-600">Dan
                   <select value={obrazec.dan || ""} onChange={(e) => setObrazec({ ...obrazec, dan: e.target.value })} className={`${I} mt-1`}>
