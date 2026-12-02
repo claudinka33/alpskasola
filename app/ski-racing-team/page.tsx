@@ -17,7 +17,7 @@ export const revalidate = 0;
 export const metadata: Metadata = {
   title: "Tekmovalne ekipe | Alpska šola Rogla",
   description:
-    "Tekmovalne ekipe Alpske šole (U6–U12) — resni treningi, državna in regijska tekmovanja. Za najbolj predane mlade smučarje.",
+    "Tekmovalne ekipe Alpske šole (U6–U16 in FIS ekipa) — resni treningi, mednarodna tekmovanja, državna prvenstva, Slovenski pokal in regijska tekmovanja.",
 };
 
 const lastnosti = [
@@ -29,7 +29,7 @@ const lastnosti = [
   {
     icon: Trophy,
     title: "Tekmovanja",
-    text: "Državna tekmovanja in Regijski pokal Vzhodne regije.",
+    text: "Mednarodne tekme, državna prvenstva, Slovenski pokal in regija.",
   },
   {
     icon: Award,
@@ -43,9 +43,13 @@ const lastnosti = [
   },
 ];
 
+const ekipe = ["U6", "U8", "U10", "U12", "U14", "U16", "FIS"];
+
 const tekmovanja = [
-  { naziv: "Slovenski pokal", opis: "U12" },
-  { naziv: "Pokal VZH regije", opis: "U10 in U12" },
+  { naziv: "Mednarodna tekmovanja", opis: "U14, U16 in FIS ekipa" },
+  { naziv: "Državna prvenstva", opis: "U14, U16 in FIS ekipa" },
+  { naziv: "Slovenski pokal", opis: "U12, U14 in U16" },
+  { naziv: "Pokal VZH regije", opis: "U10, U12, U14 in U16" },
   { naziv: "Koroški pokal", opis: "U6, U8 in U10" },
   { naziv: "Mini pokal Vitranc", opis: "U6, U8, U10 in U12" },
   { naziv: "Pokal Roka Petroviča", opis: "U10 in U12" },
@@ -73,10 +77,22 @@ export default function SkiRacingTeamPage() {
               Pot do tekmovalnega smučanja
             </h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Tekmovalne ekipe <strong>U6, U8, U10 in U12</strong> Alpske šole so
-              namenjene mladim smučarjem in smučarkam, ki si želijo svoje znanje
-              nadgraditi in tekmovati na regijskem in državnem nivoju.
+              Tekmovalne ekipe <strong>U6, U8, U10, U12, U14, U16</strong> in{" "}
+              <strong>FIS ekipa</strong> Alpske šole so namenjene mladim
+              smučarjem in smučarkam, ki si želijo svoje znanje nadgraditi in
+              tekmovati – od regijskih tekem in Slovenskega pokala do državnih
+              prvenstev in mednarodnih tekmovanj.
             </p>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {ekipe.map((e) => (
+                <span
+                  key={e}
+                  className="bg-brand-navy text-white text-xs font-bold px-3 py-1.5 rounded-full"
+                >
+                  {e}
+                </span>
+              ))}
+            </div>
             <p className="text-slate-600 leading-relaxed">
               Pod vodstvom izkušenih trenerjev <strong>Nejca Cilenška in Claudio
               Seidl</strong> razvijamo tehniko, kondicijo in tekmovalno
@@ -127,11 +143,11 @@ export default function SkiRacingTeamPage() {
               Naši tekmovalci dosegajo odlične rezultate na različnih ravneh.
             </p>
           </div>
-          <div className="grid sm:grid-cols-3 gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
             {tekmovanja.map((t, i) => (
               <div
                 key={i}
-                className="bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-200 rounded-2xl p-6 text-center"
+                className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)] bg-gradient-to-br from-orange-50 to-amber-50 border-2 border-orange-200 rounded-2xl p-6 text-center"
               >
                 <Trophy size={28} className="text-brand-orange mx-auto mb-3" />
                 <strong className="block text-base font-bold text-brand-navy mb-1">
