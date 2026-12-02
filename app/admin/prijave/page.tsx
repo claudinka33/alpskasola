@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Search, Filter, Download, Plus, Loader2, X, Phone, Mail, Calendar, ChevronDown, ListChecks, Printer, Trash2, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
+import { izvoziPdf as izvoziPdfPrijav, opombaStarsa } from "@/lib/izvozPrijav";
 
 const programLabels: Record<string, string> = {
   "sola-smucanja": "Alpska šola smučanja",
@@ -156,9 +157,17 @@ export default function PrijavePage() {
       document.head.appendChild(sc);
     });
 
+  // Vsa dodatna polja prijavnic na seznamu (vstopna točka, alergije, številka igralnice …)
+  const vsaDodatnaZa = (seznam: Prijava[]) => Array.from(new Set(seznam.flatMap((p) => Object.keys(p.dodatno || {}))));
+  const dodatnoBesedilo = (p: Prijava, k: string) => {
+    const v = (p.dodatno || ({} as any))[k] as any;
+    return v === true ? "Da" : v === false ? "Ne" : String(v ?? "");
+  };
+
   const izvoziExcel = async () => {
     try {
       const XLSX = await naloziXlsx();
+      const vsaDodatna = vsaDodatnaZa(prikazane);
       const vrstice = prikazane.map((p) => ({
         Otrok: `${p.otrok_ime} ${p.otrok_priimek}`,
         Rojstvo: p.otrok_rojstvo ? new Date(p.otrok_rojstvo).toLocaleDateString("sl-SI") : "",
@@ -169,17 +178,17 @@ export default function PrijavePage() {
         Telefon: p.telefon,
         Email: p.email,
         Naslov: [p.naslov, p.posta].filter(Boolean).join(", "),
-        Opomba: p.opomba || "",
+        ...Object.fromEntries(vsaDodatna.map((k) => [k, dodatnoBesedilo(p, k)])),
+        "Opomba starša": opombaStarsa(p.opomba, p.dodatno),
+        "Opomba šole": p.opomba_interna || "",
         "Že bil pri nas": zeBil(p).join(", "),
         Status: statusi.find((s) => s.value === p.status)?.label || p.status,
         Oddano: new Date(p.ustvarjeno).toLocaleDateString("sl-SI"),
       }));
       const ws = XLSX.utils.json_to_sheet(vrstice);
-      ws["!cols"] = [
-        { wch: 22 }, { wch: 12 }, { wch: 18 }, { wch: 28 }, { wch: 16 },
-        { wch: 22 }, { wch: 14 }, { wch: 28 }, { wch: 26 }, { wch: 40 },
-        { wch: 20 }, { wch: 12 }, { wch: 12 },
-      ];
+      ws["!cols"] = Object.keys(vrstice[0] || {}).map((k) => ({
+        wch: Math.min(40, Math.max(k.length + 2, ...vrstice.slice(0, 200).map((v: any) => String(v[k] ?? "").length + 1))),
+      }));
       ws["!autofilter"] = { ref: XLSX.utils.encode_range(XLSX.utils.decode_range(ws["!ref"])) };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Prijavnice");
@@ -198,15 +207,18 @@ export default function PrijavePage() {
   };
 
   const izvoziCsv = () => {
+    const vsaDodatna = vsaDodatnaZa(prikazane);
     const headers = [
       "ID", "Program", "Termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Znanje",
       "Starš ime", "Starš priimek", "Email", "Telefon", "Naslov", "Pošta",
-      "Opomba", "Že bil pri nas", "Status", "Ustvarjeno",
+      ...vsaDodatna, "Opomba starša", "Opomba šole", "Že bil pri nas", "Status", "Ustvarjeno",
     ];
     const rows = prikazane.map((p) => [
       p.id, programLabels[p.program] || p.program, p.termin || "", p.otrok_ime, p.otrok_priimek,
       p.otrok_rojstvo, p.otrok_znanje || "", p.starsi_ime, p.starsi_priimek,
-      p.email, p.telefon, p.naslov || "", p.posta || "", p.opomba || "",
+      p.email, p.telefon, p.naslov || "", p.posta || "",
+      ...vsaDodatna.map((k) => dodatnoBesedilo(p, k)),
+      opombaStarsa(p.opomba, p.dodatno), p.opomba_interna || "",
       zeBil(p).join(", "),
       p.status, new Date(p.ustvarjeno).toLocaleString("sl-SI"),
     ]);
@@ -265,6 +277,7 @@ export default function PrijavePage() {
     ? prijave.filter((p) => terminKljuc(p.termin) === filterTermin)
     : prijave;
 
+  // Izpis za tiskanje — vsi podatki s prijavnice, opomba starša in opomba šole
   const natisniSeznam = () => {
     const naslov = [
       filterProgram ? programLabels[filterProgram] || filterProgram : "Vsi programi",
@@ -272,41 +285,15 @@ export default function PrijavePage() {
     ]
       .filter(Boolean)
       .join(" — ");
-    const vrstice = prikazane
-      .map(
-        (p, i) =>
-          `<tr>
-            <td>${i + 1}.</td>
-            <td><strong>${p.otrok_ime} ${p.otrok_priimek}</strong></td>
-            <td>${p.otrok_rojstvo ? new Date(p.otrok_rojstvo).toLocaleDateString("sl-SI") : ""}</td>
-            <td>${p.starsi_ime} ${p.starsi_priimek}</td>
-            <td>${p.telefon}</td>
-            <td class="opomba">${(p.opomba || "").replace(/</g, "&lt;").replace(/\n/g, "<br>")}</td>
-            <td class="ze">${zeBil(p).join(", ")}</td>
-            <td>${(statusi.find((s) => s.value === p.status)?.label || p.status).toUpperCase()}</td>
-          </tr>`
-      )
-      .join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Seznam prijav</title>
-      <style>
-        body{font-family:Arial,sans-serif;padding:24px;color:#0C2340}
-        h1{font-size:18px;margin:0 0 4px} p{margin:0 0 16px;color:#64748b;font-size:12px}
-        table{width:100%;border-collapse:collapse;font-size:13px}
-        th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e2e8f0}
-        th{font-size:11px;text-transform:uppercase;color:#64748b}
-        td.opomba{font-size:11px;color:#334155;max-width:260px}
-        td.ze{font-size:11px;color:#9a3412;white-space:nowrap}
-      </style></head><body>
-      <h1>Seznam prijavljenih otrok — ${naslov}</h1>
-      <p>${prikazane.length} prijav · natisnjeno ${new Date().toLocaleDateString("sl-SI")}</p>
-      <table><thead><tr><th></th><th>Otrok</th><th>Rojstvo</th><th>Starš</th><th>Telefon</th><th>Opomba</th><th>Že bil pri nas</th><th>Status</th></tr></thead>
-      <tbody>${vrstice}</tbody></table></body></html>`;
-    const w = window.open("", "_blank");
-    if (w) {
-      w.document.write(html);
-      w.document.close();
-      w.print();
-    }
+    const ok = izvoziPdfPrijav(
+      prikazane.map((p) => ({ ...p, program_naziv: programLabels[p.program] || p.program })),
+      `Seznam prijavljenih otrok — ${naslov}`,
+      {
+        program: !filterProgram,
+        dodatniStolpec: { ime: "Že bil pri nas", vrednost: (x) => zeBil(x as Prijava).join(", ") },
+      }
+    );
+    if (!ok) alert("Brskalnik je blokiral novo okno. Dovoli pojavna okna za to stran in poskusi znova.");
   };
 
   return (

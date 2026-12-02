@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, Loader2, FileSpreadsheet, FileText } from "lucide-react";
-import { skupinaPrijave, opombaStarsa, dodatnaPolja } from "@/lib/izvozPrijav";
+import { skupinaPrijave, opombaStarsa, dodatnaPolja, izvoziPdf as natisni } from "@/lib/izvozPrijav";
 
 const programLabels: Record<string, string> = {
   "sola-smucanja": "Alpska šola smučanja",
@@ -151,30 +151,12 @@ export default function IzvozPage() {
   // (Tako ostanejo šumniki č, š, ž pravilni.)
   const izvoziPdf = () => {
     setNapaka("");
-    const vrstice = vrsticeZaIzvoz();
-    const stolpci = ["Program", "Skupina / termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka",
-      ...dodatniKljuci.filter((k) => !/paket/i.test(k) && vrstice.some((v: any) => String(v[k] ?? "").trim())),
-      "Opomba / alergije",
-      ...(vrstice.some((v: any) => v["Opomba šole"]) ? ["Opomba šole"] : []),
-      "Status", "Oddano"];
-    const esc = (v: any) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
-    const html = `<!doctype html><html lang="sl"><head><meta charset="utf-8"><title>Prijave ${esc(obdobjeOpis())}</title>
-<style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#1B2733;margin:0}
-h1{font-size:14px;color:#0C2340;margin:0 0 2px}p{margin:0 0 8px;color:#5B6B7B}table{width:100%;border-collapse:collapse}
-th{background:#0C2340;color:#fff;text-align:left;padding:4px;font-size:8.5px}td{padding:3px 4px;border-bottom:1px solid #DDE3EA;vertical-align:top}
-tr:nth-child(even) td{background:#F6F8FB}</style></head><body>
-<h1>Alpska šola — prijave</h1><p>Obdobje oddaje: ${esc(obdobjeOpis())} · ${vrstice.length} prijav · izpisano ${new Date().toLocaleString("sl-SI")}</p>
-<table><thead><tr>${stolpci.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
-${vrstice.map((v: any) => `<tr>${stolpci.map((c) => `<td>${esc(v[c])}</td>`).join("")}</tr>`).join("")}
-</tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},200)}</script></body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) {
-      setNapaka("Brskalnik je blokiral novo okno. Dovoli pojavna okna za to stran in poskusi znova.");
-      return;
-    }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    const ok = natisni(
+      vObdobju.map((p) => ({ ...p, program_naziv: programLabels[p.program] || p.program })),
+      "Alpska šola — prijave",
+      { podnaslov: `Obdobje oddaje: ${obdobjeOpis()}`, program: true, dodatniStolpec: { ime: "Oddano", vrednost: (p) => (p.ustvarjeno ? new Date(p.ustvarjeno).toLocaleDateString("sl-SI") : "") } }
+    );
+    if (!ok) setNapaka("Brskalnik je blokiral novo okno. Dovoli pojavna okna za to stran in poskusi znova.");
   };
 
   const izvozi = async () => {
@@ -319,7 +301,7 @@ ${vrstice.map((v: any) => `<tr>${stolpci.map((c) => `<td>${esc(v[c])}</td>`).joi
       )}
 
       <p className="text-xs text-slate-400 mt-4">
-        Morebitne alergije so zapisane v stolpcu »Opomba / alergije«. PDF se odpre v novem oknu — v oknu za tiskanje izberi »Shrani kot PDF«.
+        V izpisu so vsi podatki s prijavnice (predznanje, vstopna točka, alergije …), opomba starša in opomba šole. PDF se odpre v novem oknu — v oknu za tiskanje izberi »Shrani kot PDF«.
       </p>
     </div>
   );

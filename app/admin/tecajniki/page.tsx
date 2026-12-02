@@ -533,7 +533,10 @@ function Tecajniki() {
     }
   };
   const pdf = () => {
-    const ok = izvoziPdf(vrsticeZaIzvoz(zaIzvoz()), `Alpska šola — ${naslovIzvoza()}`, q.trim() ? `Iskanje: ${q.trim()}` : "");
+    const ok = izvoziPdf(zaIzvoz(), `Alpska šola — ${naslovIzvoza()}`, {
+      podnaslov: q.trim() ? `Iskanje: ${q.trim()}` : "",
+      program: !program,
+    });
     if (!ok) alert("Brskalnik je blokiral novo okno. Dovoli pojavna okna za to stran in poskusi znova.");
   };
   const aktivenId = izbranId || 0;
@@ -719,14 +722,16 @@ function Tecajniki() {
                           <td className="px-3 py-2">
                             {z.email ? <a href={`mailto:${z.email}`} onClick={(e) => e.stopPropagation()} className="break-all hover:text-[#C2410C]">{z.email}</a> : "—"}
                           </td>
-                          <td className="min-w-[160px] max-w-[260px] px-3 py-2 text-[12px]">
+                          <td className="min-w-[180px] max-w-[300px] px-3 py-2 text-[12px]">
                             {dodatnaPolja(z).filter(([k]) => !/paket|karta/i.test(k)).map(([k, v]) => (
                               <div key={k} className="truncate text-[#5B6B7B]" title={`${k}: ${v}`}>{k}: <span className="text-brand-navy">{v}</span></div>
                             ))}
+                            {opombaStarsa(z.opomba, z.dodatno) && (
+                              <div className="line-clamp-2 text-[#1B2733]" title={opombaStarsa(z.opomba, z.dodatno)}>💬 {opombaStarsa(z.opomba, z.dodatno)}</div>
+                            )}
                             {z.opomba_interna && (
                               <div className="mt-0.5 line-clamp-2 rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[#92400E]" title={z.opomba_interna}>📝 {z.opomba_interna}</div>
                             )}
-                            {!z.opomba_interna && !dodatnaPolja(z).some(([k]) => !/paket|karta/i.test(k)) && "—"}
                           </td>
                           <td className="px-3 py-2"><Znacka status={z.status} /></td>
                         </tr>

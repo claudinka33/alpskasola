@@ -121,36 +121,74 @@ export async function izvoziExcel(vrstice: Record<string, any>[], ime: string) {
   XLSX.writeFile(wb, `${varnoImeDatoteke(ime)}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
-// Stolpci v PDF (ležeči A4) — najpomembnejši za vodenje skupine
-const PDF_STOLPCI = ["Otrok ime", "Otrok priimek", "Rojstvo", "Skupina / termin", "Starš ime", "Starš priimek", "Telefon", "Email", "Vstopna točka", "Opomba / alergije", "Opomba šole", "Status"];
-// Stolpci, ki niso dodatna polja prijavnice
-const OSNOVNI = new Set(["ID", "Program", "Skupina / termin", "Otrok ime", "Otrok priimek", "Rojstvo", "Znanje", "Starš ime", "Starš priimek", "Email", "Telefon", "Naslov", "Pošta", "Vstopna točka", "Termin", "Opomba / alergije", "Opomba šole", "Status", "Oddano"]);
-// V PDF-ju izpustimo dodatna polja, ki učiteljem niso potrebna
-const PDF_BREZ = ["paket"];
-
-function pdfStolpci(vrstice: Record<string, any>[]): string[] {
-  const dodatni: string[] = [];
-  for (const v of vrstice)
-    for (const [k, x] of Object.entries(v))
-      if (!OSNOVNI.has(k) && !dodatni.includes(k) && String(x ?? "").trim() && !PDF_BREZ.includes(k.toLowerCase())) dodatni.push(k);
-  const i = PDF_STOLPCI.indexOf("Opomba / alergije");
-  const prisotni = (c: string) => c !== "Opomba šole" || vrstice.some((v) => String(v[c] ?? "").trim());
-  return [...PDF_STOLPCI.slice(0, i), ...dodatni, ...PDF_STOLPCI.slice(i)].filter(prisotni);
+// Vsi podatki, ki jih je starš izpolnil na prijavnici (razen imen in kontaktov)
+export function podatkiPrijavnice(p: PrijavaZaIzvoz): [string, string][] {
+  const d = p.dodatno && typeof p.dodatno === "object" ? p.dodatno : {};
+  const vrstice: [string, string][] = [];
+  if (p.otrok_znanje) vrstice.push(["Predznanje", p.otrok_znanje]);
+  for (const [k, v] of Object.entries(d)) {
+    const t = v === true ? "Da" : v === false ? "Ne" : String(v ?? "").trim();
+    if (t) vrstice.push([k, t]);
+  }
+  const naslov = [p.naslov, p.posta].filter(Boolean).join(", ");
+  if (naslov) vrstice.push(["Naslov", naslov]);
+  return vrstice;
 }
 
-// Vrne false, če je brskalnik blokiral novo okno
-export function izvoziPdf(vrstice: Record<string, any>[], naslov: string, podnaslov = ""): boolean {
-  const STOLPCI = pdfStolpci(vrstice);
+export type MoznostiIzpisa = {
+  podnaslov?: string;
+  program?: boolean; // stolpec Program (ko je na seznamu več programov)
+  dodatniStolpec?: { ime: string; vrednost: (p: PrijavaZaIzvoz) => string };
+};
+
+// Izpis seznama za tiskanje / PDF — z VSEMI podatki s prijavnice in obema opombama.
+// Vrne false, če je brskalnik blokiral novo okno.
+export function izvoziPdf(prijave: PrijavaZaIzvoz[], naslov: string, moznosti: MoznostiIzpisa = {}): boolean {
   const esc = (v: any) =>
     String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+  const vecVrstic = (v: string) => esc(v).replace(/\n/g, "<br>");
+  const imaSole = prijave.some((p) => (p.opomba_interna || "").trim());
+  const glava = [
+    "#", "Otrok", "Rojstvo",
+    ...(moznosti.program ? ["Program"] : []),
+    "Skupina / termin", "Starš", "Telefon", "E-pošta",
+    "Podatki s prijavnice", "Opomba starša",
+    ...(imaSole ? ["Opomba šole"] : []),
+    ...(moznosti.dodatniStolpec ? [moznosti.dodatniStolpec.ime] : []),
+    "Status",
+  ];
+  const vrstice = prijave.map((p, i) => {
+    const podatki = podatkiPrijavnice(p).map(([k, v]) => `<div><b>${esc(k)}:</b> ${vecVrstic(v)}</div>`).join("");
+    const celice = [
+      `<td class="st">${i + 1}</td>`,
+      `<td><b>${esc(p.otrok_ime)} ${esc(p.otrok_priimek)}</b></td>`,
+      `<td class="nw">${esc(datum(p.otrok_rojstvo))}</td>`,
+      ...(moznosti.program ? [`<td>${esc(p.program_naziv || p.program)}</td>`] : []),
+      `<td>${esc(skupinaPrijave(p))}</td>`,
+      `<td>${esc(p.starsi_ime)} ${esc(p.starsi_priimek)}</td>`,
+      `<td class="nw">${esc(p.telefon)}</td>`,
+      `<td class="em">${esc(p.email)}</td>`,
+      `<td class="pod">${podatki}</td>`,
+      `<td class="op">${vecVrstic(opombaStarsa(p.opomba, p.dodatno))}</td>`,
+      ...(imaSole ? [`<td class="op sola">${vecVrstic(p.opomba_interna || "")}</td>`] : []),
+      ...(moznosti.dodatniStolpec ? [`<td>${esc(moznosti.dodatniStolpec.vrednost(p))}</td>`] : []),
+      `<td class="nw">${esc(STATUS_IME[p.status] || p.status)}</td>`,
+    ];
+    return `<tr>${celice.join("")}</tr>`;
+  });
+  const pod = moznosti.podnaslov || "";
   const html = `<!doctype html><html lang="sl"><head><meta charset="utf-8"><title>${esc(naslov)}</title>
-<style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#1B2733;margin:0}
+<style>@page{size:A4 landscape;margin:8mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9px;color:#1B2733;margin:0}
 h1{font-size:14px;color:#0C2340;margin:0 0 2px}p{margin:0 0 8px;color:#5B6B7B}table{width:100%;border-collapse:collapse}
-th{background:#0C2340;color:#fff;text-align:left;padding:4px;font-size:8.5px}td{padding:3px 4px;border-bottom:1px solid #DDE3EA;vertical-align:top}
-tr:nth-child(even) td{background:#F6F8FB}td.st{color:#5B6B7B;width:18px}</style></head><body>
-<h1>${esc(naslov)}</h1><p>${esc(podnaslov)}${podnaslov ? " · " : ""}${vrstice.length} otrok · izpisano ${new Date().toLocaleString("sl-SI")}</p>
-<table><thead><tr><th>#</th>${STOLPCI.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
-${vrstice.map((v, i) => `<tr><td class="st">${i + 1}</td>${STOLPCI.map((c) => `<td>${esc(v[c])}</td>`).join("")}</tr>`).join("")}
+th{background:#0C2340;color:#fff;text-align:left;padding:4px;font-size:8.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+td{padding:3px 4px;border-bottom:1px solid #DDE3EA;vertical-align:top}tr{page-break-inside:avoid}
+tr:nth-child(even) td{background:#F6F8FB;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+td.st{color:#5B6B7B;width:16px}td.nw{white-space:nowrap}td.em{word-break:break-all;max-width:120px}
+td.pod{min-width:120px}td.pod div{margin-bottom:1px}td.op{min-width:90px;max-width:180px}
+td.sola{background:#FFFBEB!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>
+<h1>${esc(naslov)}</h1><p>${esc(pod)}${pod ? " · " : ""}${prijave.length} otrok · izpisano ${new Date().toLocaleString("sl-SI")}</p>
+<table><thead><tr>${glava.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+${vrstice.join("\n")}
 </tbody></table><script>window.onload=function(){setTimeout(function(){window.print()},200)}</script></body></html>`;
   const w = window.open("", "_blank");
   if (!w) return false;
