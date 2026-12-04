@@ -1,0 +1,117 @@
+import { NextRequest, NextResponse } from "next/server";
+import { sql } from "@vercel/postgres";
+
+// Lestvica in sence za igro ALPI Rogla Challenge (/igra).
+// GET ?ping=1          → preveri, da API deluje
+// GET ?k=ski_sl        → rezultati za disciplino + progo (brez posnetkov)
+// GET ?senca=<id>      → posnetek vožnje (senca) enega rezultata
+// POST {id,k,name,...} → shrani rezultat, če je boljši od prejšnjega istega imena
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
+const PROGE = ["sl", "gs", "sg", "dh", "park", "free"];
+const DISC = ["ski", "board"];
+const BOARD_PROGE = ["sl", "gs", "park", "free"];
+
+let pripravljeno = false;
+async function tabela() {
+  if (pripravljeno) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS igra_rezultati (
+      id TEXT PRIMARY KEY,
+      k TEXT NOT NULL,
+      ime TEXT NOT NULL,
+      val DOUBLE PRECISION NOT NULL,
+      cas DOUBLE PRECISION,
+      zetoni INT,
+      datum DATE NOT NULL DEFAULT CURRENT_DATE,
+      senca JSONB,
+      ustvarjeno TIMESTAMPTZ NOT NULL DEFAULT now()
+    );`;
+  await sql`CREATE INDEX IF NOT EXISTS igra_rezultati_k ON igra_rezultati (k);`;
+  pripravljeno = true;
+}
+
+const jeKljuc = (k: string) => {
+  const [d, m] = k.split("_");
+  return DISC.includes(d) && PROGE.includes(m) && (d === "ski" || BOARD_PROGE.includes(m)) && k === `${d}_${m}`;
+};
+
+export async function GET(req: NextRequest) {
+  const s = req.nextUrl.searchParams;
+  try {
+    await tabela();
+    if (s.get("ping")) return NextResponse.json({ ok: true });
+
+    const senca = s.get("senca");
+    if (senca) {
+      const r = await sql`SELECT senca FROM igra_rezultati WHERE id = ${senca} LIMIT 1;`;
+      return NextResponse.json({ ghost: r.rows[0]?.senca ?? null });
+    }
+
+    const k = s.get("k") || "";
+    if (!jeKljuc(k)) return NextResponse.json({ rows: [] });
+    const park = k.endsWith("_park");
+    const r = park
+      ? await sql`SELECT id, k, ime, val, cas, zetoni, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val DESC LIMIT 100;`
+      : await sql`SELECT id, k, ime, val, cas, zetoni, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val ASC LIMIT 100;`;
+    const rows = r.rows.map((x) => ({
+      id: x.id,
+      k: x.k,
+      name: x.ime,
+      val: Number(x.val),
+      t: x.cas == null ? null : Number(x.cas),
+      coins: x.zetoni,
+      date: x.datum,
+    }));
+    return NextResponse.json({ rows });
+  } catch (e) {
+    console.error("igra GET", e);
+    return NextResponse.json({ error: "Napaka" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    await tabela();
+    const b = await req.json();
+    const k = String(b.k || "");
+    const ime = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const id = String(b.id || "");
+    const val = Number(b.val);
+    const cas = Number(b.t);
+    const zetoni = Number.isFinite(Number(b.coins)) ? Math.round(Number(b.coins)) : null;
+    const park = k.endsWith("_park");
+
+    if (!jeKljuc(k)) return NextResponse.json({ error: "Napačna proga" }, { status: 400 });
+    if (ime.length < 3 || !ime.includes(" ")) return NextResponse.json({ error: "Vpiši ime in priimek" }, { status: 400 });
+    if (!id.startsWith(k + "_") || !/^[a-z0-9_-]{3,80}$/.test(id)) return NextResponse.json({ error: "Napačen id" }, { status: 400 });
+    if (!Number.isFinite(val) || (park ? val < 0 || val > 200000 : val < 5 || val > 100000))
+      return NextResponse.json({ error: "Napačen rezultat" }, { status: 400 });
+
+    // Senca: { st: 8, g: [cela števila] } — največ ~10 minut vožnje
+    let senca: { st: number; g: number[] } | null = null;
+    const g = b.ghost;
+    if (g && Array.isArray(g.g) && g.g.length <= 8 * 6000 && g.g.every((n: unknown) => Number.isInteger(n))) {
+      senca = { st: g.st === 8 ? 8 : 7, g: g.g };
+    }
+
+    const prej = await sql`SELECT val FROM igra_rezultati WHERE id = ${id} LIMIT 1;`;
+    if (prej.rows.length) {
+      const stari = Number(prej.rows[0].val);
+      const boljsi = park ? val > stari : val < stari;
+      if (!boljsi) return NextResponse.json({ ok: true, shranjeno: false });
+    }
+    const sencaJson = senca ? JSON.stringify(senca) : null;
+    await sql`
+      INSERT INTO igra_rezultati (id, k, ime, val, cas, zetoni, senca, datum)
+      VALUES (${id}, ${k}, ${ime}, ${val}, ${Number.isFinite(cas) ? cas : null}, ${zetoni}, ${sencaJson}::jsonb, CURRENT_DATE)
+      ON CONFLICT (id) DO UPDATE SET ime = EXCLUDED.ime, val = EXCLUDED.val, cas = EXCLUDED.cas,
+        zetoni = EXCLUDED.zetoni, senca = EXCLUDED.senca, datum = CURRENT_DATE, ustvarjeno = now();`;
+    return NextResponse.json({ ok: true, shranjeno: true });
+  } catch (e) {
+    console.error("igra POST", e);
+    return NextResponse.json({ error: "Napaka" }, { status: 500 });
+  }
+}

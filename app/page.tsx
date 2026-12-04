@@ -9,6 +9,7 @@ import PredstavitveniVideo from "@/components/PredstavitveniVideo";
 import FacebookPas from "@/components/FacebookPas";
 import InstagramObjave from "@/components/InstagramObjave";
 import CtaBand from "@/components/CtaBand";
+import IgraSekcija from "@/components/IgraSekcija";
 import Footer from "@/components/Footer";
 
 // Instagram objave se osvežijo najkasneje vsakih 30 min
@@ -26,6 +27,7 @@ export default function HomePage() {
       <About />
       <PredstavitveniVideo />
       <InstagramObjave />
+      <IgraSekcija />
       <CtaBand />
       <FacebookPas />
       <Footer />

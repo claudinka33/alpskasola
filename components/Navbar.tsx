@@ -23,6 +23,7 @@ const navLinks = [
   },
   { href: "/servis", label: "Servis" },
   { href: "/izposoja-opreme", label: "Izposoja" },
+  { href: "/igra", label: "Igra" },
 ];
 
 // Programi v vrstici pod glavo: zima | vse leto | dogodki

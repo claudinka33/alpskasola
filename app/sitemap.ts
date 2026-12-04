@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/izposoja-opreme",
     "/o-nas",
     "/prijava",
+    "/igra",
   ];
   return strani.map((pot) => ({
     url: `${BASE}${pot}`,
