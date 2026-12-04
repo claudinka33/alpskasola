@@ -126,8 +126,8 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 <div id="hint" hidden></div>
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="pad" hidden>
- <div class="pg pv"><button data-k="ArrowUp" class="up" aria-label="Smuk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><small id="padUp">Smuk</small></button><button data-k="ArrowDown" aria-label="Plug"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><small id="padDn">Plug</small></button>
- <div class="pg"><button data-k="ArrowLeft" aria-label="Levo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-k="ArrowRight" aria-label="Desno"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+ <div class="pg pv"><button data-k="ArrowUp" class="up" aria-label="Smuk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><small id="padUp">Smuk</small></button><button data-k="ArrowDown" aria-label="Plug"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><small id="padDn">Plug</small></button></div>
+ <div class="pg"><button data-k="ArrowLeft" aria-label="Levo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-k="ArrowRight" aria-label="Desno"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 
 <style>
@@ -656,7 +656,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 const pad=$('pad');
 pad.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}audioInit()},off=()=>{keys[k]=false;b.classList.remove('on')};
  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
-function showPad(on){pad.hidden=!(on&&coarse);$('hint').style.bottom=on&&coarse?'106px':'';if(on){$('padUp').textContent=C.park?'Smuk/salto':'Smuk';$('padDn').textContent=C.park?'Plug/salto':'Plug'}}
+function showPad(on){pad.hidden=!(on&&coarse);const hs=$('hint').style;if(on&&coarse){hs.bottom='auto';hs.top='max(96px,calc(env(safe-area-inset-top) + 86px))'}else{hs.bottom='';hs.top=''}if(on){$('padUp').textContent=C.park?'Smuk/salto':'Smuk';$('padDn').textContent=C.park?'Plug/salto':'Plug'}}
 const joy=$('joy'),knob=$('knob');
 cv.addEventListener('pointerdown',e=>{if(T.id!==null||state==='menu'||coarse)return;T.id=e.pointerId;T.ox=e.clientX;T.oy=e.clientY;T.dx=T.dy=0;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}joy.hidden=false;joy.style.left=T.ox+'px';joy.style.top=T.oy+'px';knob.style.transform='';audioInit()});
