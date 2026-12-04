@@ -82,7 +82,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
   <div class="lbl">Upravljanje</div>
   <div class="keys">
    <div><p><strong>Tipkovnica</strong></p><p><kbd>W</kbd> <kbd>↑</kbd> smuk · v parku v zraku salto naprej</p><p><kbd>S</kbd> <kbd>↓</kbd> plug · v zraku salto nazaj</p><p><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd> zavoj · v zraku obrat</p><p><kbd>R</kbd> ponovi vožnjo</p></div>
-   <div><p><strong>Telefon: povleci s prstom</strong></p><p>Naprej: smuk, v zraku salto naprej</p><p>Nazaj: plug, v zraku salto nazaj</p><p>Levo ali desno: zavoj, v zraku obrat. Brez poteza v zraku ALPI naredi grab.</p><p>Majhen poteg je carving, velik pa oddrsavanje.</p></div>
+   <div><p><strong>Telefon: dva palca</strong></p><p>Levi palec: gumba za levo in desno</p><p>Desni palec: Smuk (naprej) in Plug (zaviranje)</p><p>V zraku: levo/desno obrat, Smuk ali Plug salto, brez gumba grab.</p><p>Kratek pritisk je carving, dolg pa oddrsavanje.</p></div>
   </div>
   <button class="go" id="play" disabled>Nalagam progo…</button>
   <button class="sec wide" id="lbBtn">Lestvica rezultatov</button>
@@ -107,6 +107,11 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 #msg.bad{background:var(--r)}#msg.good{background:var(--o)}
 #hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,35,64,.78);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .6s;z-index:3;width:max-content;max-width:94vw}
 #joy{position:fixed;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(12,35,64,.22);pointer-events:none;z-index:2}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(14px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none;z-index:3}
+.pg{display:flex;gap:12px;pointer-events:auto}.pg.pv{flex-direction:column;gap:10px}
+#pad button{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(12,35,64,.55);display:grid;place-items:center;align-content:center;gap:0;touch-action:none;-webkit-touch-callout:none}
+#pad .pv button{width:72px;height:64px;border-radius:20px}#pad button.up{background:rgba(255,107,26,.75)}
+#pad button.on{background:rgba(255,107,26,.95);transform:scale(.94)}#pad small{font-size:12px;font-weight:700;line-height:1;margin-top:-2px}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,107,26,.9)}
 </style>
 <div id="hud" hidden>
@@ -120,6 +125,10 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 <div id="msg"></div>
 <div id="hint" hidden></div>
 <div id="joy" hidden><div id="knob"></div></div>
+<div id="pad" hidden>
+ <div class="pg"><button data-k="ArrowLeft" aria-label="Levo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-k="ArrowRight" aria-label="Desno"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="pg pv"><button data-k="ArrowUp" class="up" aria-label="Smuk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg><small id="padUp">Smuk</small></button><button data-k="ArrowDown" aria-label="Plug"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg><small id="padDn">Plug</small></button></div>
+</div>
 
 <style>
 .ehead{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
@@ -644,8 +653,12 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
  if(e.code==='Escape'&&state!=='menu')openMenu()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+const pad=$('pad');
+pad.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}audioInit()},off=()=>{keys[k]=false;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);b.addEventListener('contextmenu',e=>e.preventDefault())});
+function showPad(on){pad.hidden=!(on&&coarse);$('hint').style.bottom=on&&coarse?'106px':'';if(on){$('padUp').textContent=C.park?'Smuk/salto':'Smuk';$('padDn').textContent=C.park?'Plug/salto':'Plug'}}
 const joy=$('joy'),knob=$('knob');
-cv.addEventListener('pointerdown',e=>{if(T.id!==null||state==='menu')return;T.id=e.pointerId;T.ox=e.clientX;T.oy=e.clientY;T.dx=T.dy=0;
+cv.addEventListener('pointerdown',e=>{if(T.id!==null||state==='menu'||coarse)return;T.id=e.pointerId;T.ox=e.clientX;T.oy=e.clientY;T.dx=T.dy=0;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}joy.hidden=false;joy.style.left=T.ox+'px';joy.style.top=T.oy+'px';knob.style.transform='';audioInit()});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==T.id)return;T.dx=e.clientX-T.ox;T.dy=e.clientY-T.oy;
  const l=Math.hypot(T.dx,T.dy),k=l>65?65/l:1;knob.style.transform=`translate(${T.dx*k}px,${T.dy*k}px)`});
@@ -733,11 +746,11 @@ function restart(){
  state='ready';endShown=false;$('end').hidden=true;$('hud').hidden=false;$('dq').hidden=true;$('gd').hidden=true;
  $('gt').textContent=C.gate?`Vratca 0/${gates.length}`:C.park?'Točke 0':`Žetoni 0/${coins.length}`;
  dressFor(SK);dressFor(ghostM);ghostM.root.visible=!!G;
- camH=0;placeCam(true);showHint(true);
+ camH=0;placeCam(true);showHint(true);showPad(true);
 }
 const coarse=matchMedia('(pointer:coarse)').matches;
 function showHint(on){const h=$('hint');
- if(on){h.hidden=false;h.style.opacity=1;h.innerHTML=(coarse?'Povleci s prstom <b>naprej</b> za start. Levo, desno: zavoj · nazaj: plug':'Pritisni <kbd>W</kbd> ali <kbd>↑</kbd> za start · <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> zavoj · <kbd>S</kbd> / <kbd>↓</kbd> plug')+(C.park?(coarse?'<br>V zraku: levo/desno obrat, naprej/nazaj salto, brez poteza grab. Na drog zapelji po mali rampi.':'<br>V zraku: <kbd>←</kbd><kbd>→</kbd> obrat, <kbd>↑</kbd>/<kbd>↓</kbd> salto, brez tipke grab. Na drog zapelji po mali rampi.'):'')}
+ if(on){h.hidden=false;h.style.opacity=1;h.innerHTML=(coarse?'Pritisni <b>Smuk</b> za start. Levi palec: zavoj · desni palec: smuk in plug':'Pritisni <kbd>W</kbd> ali <kbd>↑</kbd> za start · <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> zavoj · <kbd>S</kbd> / <kbd>↓</kbd> plug')+(C.park?(coarse?'<br>V zraku: levo/desno obrat, smuk/plug salto, brez gumba grab. Na drog zapelji po mali rampi.':'<br>V zraku: <kbd>←</kbd><kbd>→</kbd> obrat, <kbd>↑</kbd>/<kbd>↓</kbd> salto, brez tipke grab. Na drog zapelji po mali rampi.'):'')}
  else{h.style.opacity=0;setTimeout(()=>{if(state==='run')h.hidden=true},700)}}
 let msgT=0;function flash(t,cls){const m=$('msg');m.textContent=t;m.className='show '+(cls||'');clearTimeout(msgT);msgT=setTimeout(()=>m.className='',1500)}
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
@@ -866,7 +879,7 @@ function showEnd(){
  lastRun=run.dsq?null:{val,t:run.t,coins:run.coins,rec:run.rec.slice()};
  $('saveBox').hidden=!lastRun;$('saveMsg').textContent='';$('saveBtn').disabled=false;
  const nm=Store.lsGet('alpi-name','');if(nm)$('nm').value=nm;
- $('end').hidden=false;$('hint').hidden=true;renderLB('');
+ $('end').hidden=false;$('hint').hidden=true;showPad(false);renderLB('');
 }
 async function renderLB(meId){
  $('lbName').textContent=(disc==='board'?'bordanje, ':'smučanje, ')+C.name.toLowerCase();
@@ -891,7 +904,7 @@ $('saveBtn').onclick=async()=>{
  $('saveMsg').textContent=res==='fail'?'Rezultata ni bilo mogoče shraniti.':'Shranjeno! Zdaj te lahko drugi izzovejo s tvojo senco.';
  renderLB(id);refreshGhostSel();
 };
-function openMenu(){state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
+function openMenu(){showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
 
 /* meni */
 document.querySelectorAll('#modes .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.m;$('ghostSel').value='';refreshGhostSel()});
