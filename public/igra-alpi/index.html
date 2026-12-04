@@ -82,7 +82,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
   <div class="lbl">Upravljanje</div>
   <div class="keys">
    <div><p><strong>Tipkovnica</strong></p><p><kbd>W</kbd> <kbd>↑</kbd> smuk · v parku v zraku salto naprej</p><p><kbd>S</kbd> <kbd>↓</kbd> plug · v zraku salto nazaj</p><p><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd> zavoj · v zraku obrat</p><p><kbd>R</kbd> ponovi vožnjo</p></div>
-   <div><p><strong>Telefon: povleci s prstom</strong></p><p>Naprej: smuk, v zraku salto naprej</p><p>Nazaj: plug, v zraku salto nazaj</p><p>Levo ali desno: zavoj, v zraku obrat. Brez poteza v zraku ALPI naredi grab.</p><p>Prst premikaj počasi: majhen poteg je carving, velik pa oddrsavanje.</p></div>
+   <div><p><strong>Telefon: povleci s prstom</strong></p><p>Naprej: smuk, v zraku salto naprej</p><p>Nazaj: plug, v zraku salto nazaj</p><p>Levo ali desno: zavoj, v zraku obrat. Brez poteza v zraku ALPI naredi grab.</p><p>Majhen poteg je carving, velik pa oddrsavanje.</p></div>
   </div>
   <button class="go" id="play" disabled>Nalagam progo…</button>
   <button class="sec wide" id="lbBtn">Lestvica rezultatov</button>
@@ -106,7 +106,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 #msg.show{opacity:1;transform:translate(-50%,0)}
 #msg.bad{background:var(--r)}#msg.good{background:var(--o)}
 #hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,35,64,.78);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .6s;z-index:3;width:max-content;max-width:94vw}
-#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(12,35,64,.22);pointer-events:none;z-index:2}
+#joy{position:fixed;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(12,35,64,.22);pointer-events:none;z-index:2}
 #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,107,26,.9)}
 </style>
 <div id="hud" hidden>
@@ -648,15 +648,14 @@ const joy=$('joy'),knob=$('knob');
 cv.addEventListener('pointerdown',e=>{if(T.id!==null||state==='menu')return;T.id=e.pointerId;T.ox=e.clientX;T.oy=e.clientY;T.dx=T.dy=0;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}joy.hidden=false;joy.style.left=T.ox+'px';joy.style.top=T.oy+'px';knob.style.transform='';audioInit()});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==T.id)return;T.dx=e.clientX-T.ox;T.dy=e.clientY-T.oy;
- const l=Math.hypot(T.dx,T.dy),k=l>50?50/l:1;knob.style.transform=`translate(${T.dx*k}px,${T.dy*k}px)`});
+ const l=Math.hypot(T.dx,T.dy),k=l>65?65/l:1;knob.style.transform=`translate(${T.dx*k}px,${T.dy*k}px)`});
 const endT=e=>{if(e.pointerId!==T.id)return;T.id=null;T.dx=T.dy=0;joy.hidden=true};
 cv.addEventListener('pointerup',endT);cv.addEventListener('pointercancel',endT);
 function readInput(dt){
  const L=keys.KeyA||keys.ArrowLeft,Rr=keys.KeyD||keys.ArrowRight,tg=(Rr?1:0)-(L?1:0);
  if(tg){if(ksteer*tg<0)ksteer=tg*0.1;ksteer=clamp(ksteer+tg*3.2*dt,-1,1)}else ksteer-=Math.sign(ksteer)*Math.min(Math.abs(ksteer),8*dt);
  const touch=T.id!==null;
- const tgt=touch?Math.sign(T.dx)*clamp((Math.abs(T.dx)-12)/160,0,1):0;tsteer+=(tgt-tsteer)*Math.min(1,(Math.abs(tgt)>Math.abs(tsteer)?4:10)*dt);
- inp.steer=touch?(P&&P.air&&C.park?Math.sign(T.dx)*(Math.abs(T.dx)>20?1:0):tsteer):(P&&P.air&&tg?tg:ksteer);
+ inp.steer=touch&&Math.abs(T.dx)>6?Math.sign(T.dx)*clamp((Math.abs(T.dx)-6)/105,0,1):(P&&P.air&&tg?tg:ksteer);
  inp.tuck=!!(keys.KeyW||keys.ArrowUp||(touch&&T.dy<-30));
  inp.plow=!!(keys.KeyS||keys.ArrowDown||(touch&&T.dy>30));
 }
