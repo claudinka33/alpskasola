@@ -1,14 +1,10 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
 import { Play, Maximize2, Trophy } from "lucide-react";
 import Alpi from "@/components/Alpi";
 
 // Igra ALPI Rogla Challenge na začetni strani.
-// Na računalniku se igra naloži šele po kliku (da stran ostane hitra), na telefonu in tablici odpre /igra čez cel zaslon.
+// Klik na Igraj vedno odpre /igra čez celo stran (računalnik, telefon, tablica).
 export default function IgraSekcija() {
-  const [igra, setIgra] = useState(false);
 
   return (
     <section id="igra" className="relative overflow-hidden bg-brand-navy py-14 text-white lg:py-20">
@@ -31,48 +27,21 @@ export default function IgraSekcija() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/igra"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-orange px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-orange/40 transition-colors hover:bg-brand-orange-dark lg:hidden"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-orange px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-orange/40 transition-colors hover:bg-brand-orange-dark"
             >
-              <Play size={16} /> Igraj zdaj
-            </Link>
-            <Link
-              href="/igra"
-              className="hidden items-center gap-2 rounded-xl border border-white/30 px-6 py-3.5 text-sm font-semibold transition-colors hover:bg-white/10 lg:inline-flex"
-            >
-              <Maximize2 size={16} /> Igraj čez cel zaslon
+              <Maximize2 size={16} /> Igraj čez celo stran
             </Link>
           </div>
         </div>
 
         <div className="relative">
-          {igra ? (
-            <iframe
-              src="/igra-alpi/index.html"
-              title="Igra ALPI Rogla Challenge"
-              className="aspect-[16/10] w-full rounded-2xl border-0 shadow-2xl shadow-black/40"
-              allow="fullscreen; autoplay"
-            />
-          ) : (
-            <>
-              {/* Telefon in tablica: povezava na /igra */}
-              <Link
-                href="/igra"
-                className="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-sky-200 via-slate-100 to-white shadow-2xl shadow-black/40 lg:hidden"
-                aria-label="Odpri igro ALPI Rogla Challenge"
-              >
-                <Poster />
-              </Link>
-              {/* Računalnik: igra se naloži na mestu */}
-              <button
-                type="button"
-                onClick={() => setIgra(true)}
-                className="group relative hidden aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-sky-200 via-slate-100 to-white shadow-2xl shadow-black/40 lg:block"
-                aria-label="Zaženi igro ALPI Rogla Challenge"
-              >
-                <Poster />
-              </button>
-            </>
-          )}
+          <Link
+            href="/igra"
+            className="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-sky-200 via-slate-100 to-white shadow-2xl shadow-black/40"
+            aria-label="Odpri igro ALPI Rogla Challenge"
+          >
+            <Poster />
+          </Link>
         </div>
       </div>
     </section>

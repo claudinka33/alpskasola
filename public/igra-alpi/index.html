@@ -82,7 +82,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
   <div class="lbl">Upravljanje</div>
   <div class="keys">
    <div><p><strong>Tipkovnica</strong></p><p><kbd>W</kbd> <kbd>↑</kbd> smuk · v parku v zraku salto naprej</p><p><kbd>S</kbd> <kbd>↓</kbd> plug · v zraku salto nazaj</p><p><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd> zavoj · v zraku obrat</p><p><kbd>R</kbd> ponovi vožnjo</p></div>
-   <div><p><strong>Telefon: povleci s prstom</strong></p><p>Naprej: smuk, v zraku salto naprej</p><p>Nazaj: plug, v zraku salto nazaj</p><p>Levo ali desno: zavoj, v zraku obrat. Brez poteza v zraku ALPI naredi grab.</p><p>Majhen poteg je carving, velik pa oddrsavanje.</p></div>
+   <div><p><strong>Telefon: povleci s prstom</strong></p><p>Naprej: smuk, v zraku salto naprej</p><p>Nazaj: plug, v zraku salto nazaj</p><p>Levo ali desno: zavoj, v zraku obrat. Brez poteza v zraku ALPI naredi grab.</p><p>Prst premikaj počasi: majhen poteg je carving, velik pa oddrsavanje.</p></div>
   </div>
   <button class="go" id="play" disabled>Nalagam progo…</button>
   <button class="sec wide" id="lbBtn">Lestvica rezultatov</button>
@@ -635,7 +635,7 @@ function ghostTimeAtS(s){const g=G.g,n=G.n,S=G.st;if(n<2)return null;let lo=0,hi
  while(hi-lo>1){const m=(lo+hi)>>1;if(g[m*S+1]/100<s)lo=m;else hi=m}const s0=g[lo*S+1]/100,s1=g[hi*S+1]/100;return(lo+(s1>s0?(s-s0)/(s1-s0):0))*REC}
 
 /* vhod */
-const keys={};let ksteer=0;const inp={steer:0,tuck:false,plow:false};
+const keys={};let ksteer=0,tsteer=0;const inp={steer:0,tuck:false,plow:false};
 const T={id:null,ox:0,oy:0,dx:0,dy:0};
 const GAMEKEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT'){if(e.code==='Enter'&&tg==='INPUT')$('saveBtn').click();return}
@@ -655,7 +655,8 @@ function readInput(dt){
  const L=keys.KeyA||keys.ArrowLeft,Rr=keys.KeyD||keys.ArrowRight,tg=(Rr?1:0)-(L?1:0);
  if(tg){if(ksteer*tg<0)ksteer=tg*0.1;ksteer=clamp(ksteer+tg*3.2*dt,-1,1)}else ksteer-=Math.sign(ksteer)*Math.min(Math.abs(ksteer),8*dt);
  const touch=T.id!==null;
- inp.steer=touch&&Math.abs(T.dx)>4?clamp(T.dx/70,-1,1):(P&&P.air&&tg?tg:ksteer);
+ const tgt=touch?Math.sign(T.dx)*clamp((Math.abs(T.dx)-12)/160,0,1):0;tsteer+=(tgt-tsteer)*Math.min(1,(Math.abs(tgt)>Math.abs(tsteer)?4:10)*dt);
+ inp.steer=touch?(P&&P.air&&C.park?Math.sign(T.dx)*(Math.abs(T.dx)>20?1:0):tsteer):(P&&P.air&&tg?tg:ksteer);
  inp.tuck=!!(keys.KeyW||keys.ArrowUp||(touch&&T.dy<-30));
  inp.plow=!!(keys.KeyS||keys.ArrowDown||(touch&&T.dy>30));
 }
