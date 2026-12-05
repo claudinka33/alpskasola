@@ -147,6 +147,7 @@ export default function Navbar() {
               <div className="border-t border-slate-100 pt-2 mt-1">
                 <Link href="/servis" onClick={() => setOpen(false)} className="block text-base font-medium text-brand-navy py-2.5 px-2 rounded-lg hover:bg-orange-50">Servis</Link>
                 <Link href="/izposoja-opreme" onClick={() => setOpen(false)} className="block text-base font-medium text-brand-navy py-2.5 px-2 rounded-lg hover:bg-orange-50">Izposoja</Link>
+                <Link href="/igra" onClick={() => setOpen(false)} className="flex items-center gap-2 text-base font-semibold text-brand-orange py-2.5 px-2 rounded-lg hover:bg-orange-50">Igra ALPI Rogla Challenge <span className="rounded-full bg-brand-orange px-2 py-0.5 text-[11px] font-bold text-white">NOVO</span></Link>
               </div>
               <a href="tel:064230888" className="flex items-center gap-2 text-base font-medium text-brand-navy py-2.5 px-2 mt-2 border-t border-slate-100">
                 <Phone size={16} /> 064 230 888
