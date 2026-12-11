@@ -576,7 +576,7 @@ let SK=null,ghostM=null;
 const g3=new THREE.DataTexture(new Uint8Array([110,110,110,255,190,190,190,255,255,255,255,255]),3,1,THREE.RGBAFormat);
 g3.minFilter=g3.magFilter=THREE.NearestFilter;g3.needsUpdate=true;
 const OUT=new THREE.MeshBasicMaterial({color:0x0b0d12,side:THREE.BackSide});
-const GHOSTM=new THREE.MeshLambertMaterial({color:0x9fd4ff,emissive:0x2a5d8a,transparent:true,opacity:0.42,depthWrite:false});
+const GHOSTM=new THREE.MeshLambertMaterial({color:0x9fd4ff,emissive:0x1d4466,transparent:true,opacity:0.2,depthWrite:false});
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),_v=V(0,0,0);
 function bone(m,a,b,r){_v.subVectors(b,a);const l=_v.length();m.position.copy(a).addScaledVector(_v,0.5);m.quaternion.setFromUnitVectors(UP,_v.normalize());m.scale.set(r,l,r)}
 const LEG=0.36;
@@ -641,7 +641,7 @@ function makeAlpi(ghost,look,bib){look=look||LOOKS[0];
   mk(new THREE.CylinderGeometry(0.05,0.05,0.012,10),mN,pole).position.y=-0.9;
   const pg=ol(mk(new THREE.BoxGeometry(0.1,0.15,0.03),mW,pole),1.15);pg.position.set(0,-0.04,-0.085);pg.rotation.x=0.25;
   return{sd,arm,hand,pole,pg}});
- if(ghost){const lab=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));lab.scale.set(2.2,0.55,1);lab.position.y=2.15;root.add(lab);M.label=lab}
+ if(ghost){const lab=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));lab.scale.set(1.3,0.32,1);lab.position.y=2.35;lab.material.opacity=0.5;root.add(lab);M.label=lab}
  return M;
 }
 function setLabel(M,text){M.label.material.map=tex(512,128,(g,w,h)=>{g.fillStyle='rgba(12,35,64,.85)';if(g.roundRect){g.beginPath();g.roundRect(4,14,w-8,h-28,40);g.fill()}else g.fillRect(4,14,w-8,h-28);g.fillStyle='#fff';g.font='800 50px Poppins, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text.slice(0,18),w/2,h/2+2)});M.label.material.needsUpdate=true}
@@ -827,7 +827,7 @@ const isPark=()=>!!C.park;
 function sortLB(rows,m=mode){const pk=!!(COURSES[m]||{}).park;return rows.filter(r=>typeof r.val==='number'&&typeof r.name==='string').sort((a,b)=>pk?b.val-a.val:a.val-b.val)}
 const fmtVal=(r,m=mode)=>(COURSES[m]||{}).park?Math.round(r.val)+' točk':m==='free'?(r.coins??0)+' žet. · '+fmt(r.t??r.val):fmt(r.val);
 async function refreshGhostSel(){
- const sel=$('ghostSel'),cur=sel.value;sel.hidden=kombiSel;if(kombiSel){sel.value='';$('ghostNote').textContent='V kombinaciji voziš brez sence: najprej slalom, nato smuk.';return}sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='Brez sence';sel.append(o0);
+ const sel=$('ghostSel'),cur=sel.value;sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='Brez sence';sel.append(o0);
  const rows=sortLB(await Store.list(Store.key())).slice(0,30);
  rows.forEach((r,i)=>{const o=document.createElement('option');o.value=r.id;o.textContent=(i+1)+'. '+r.name+' · '+fmtVal(r);sel.append(o)});
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
@@ -836,7 +836,10 @@ async function refreshGhostSel(){
 let G=null,ghostId="";
 async function loadGhost(id){G=null;ghostId=id||'';if(!id)return;const raw=await Store.ghost(id);if(!raw)return;
  const o=Array.isArray(raw)?{g:raw,st:7}:raw;if(!Array.isArray(o.g)||!o.g.length)return;const st=o.st===8?8:7;
- const rows=sortLB(await Store.list(Store.key())),r=rows.find(x=>x.id===id);G={g:o.g,st,n:Math.floor(o.g.length/st),name:r?r.name:'Senca'};setLabel(ghostM,G.name)}
+ const rows=sortLB(await Store.list(Store.key())),r=rows.find(x=>x.id===id),name=r?r.name:'Senca';
+ if(id.includes('_kombi_')&&st===8){const n1=o.g[0],a=o.g.slice(8,8+n1*8),b=o.g.slice(8+n1*8);KG={a:{g:a,st:8,n:n1,name},b:{g:b,st:8,n:Math.floor(b.length/8),name}};G=KB&&KB.leg===2?KG.b:KG.a}
+ else{KG=null;G={g:o.g,st,n:Math.floor(o.g.length/st),name}}setLabel(ghostM,name)}
+let KG=null;
 const REC=0.1;
 function ghostAt(t){const n=G.n,S=G.st,f=clamp(t/REC,0,n-1),i=Math.max(0,Math.min(n-2,Math.floor(f))),u=n>1?f-i:0,g=G.g,o=i*S,q=Math.min(i+1,n-1)*S,L=(k)=>(g[o+k]+(g[q+k]-g[o+k])*u);
  return{x:L(0)/100,s:L(1)/100,y:L(2)/100,psi:L(3)/1000,beta:L(4)/1000,spin:L(5)/1000,flip:S===8?L(6)/1000:0,fl:g[o+S-1]}}
@@ -938,7 +941,7 @@ function land(hN){
 let shake=0,trackAcc=0,carveQ=1,endShown=false,recAcc=0;
 function resetSkier(){P={x:0,s:-3,y:hAt(0,-3),vy:0,air:false,airT:0,ax:0,as:0,phi:0,psi:0,v:0,lat:0,skid:0,beta:0,pitch:-0.05,fin:false,spin:0,flip:0,grabT:0,crash:0,grind:null,grindT:0}}
 function restart(){
- if(kombiSel){if(!KB||KB.leg!==1||mode!=='sl'){KB={leg:1};mode='sl';ensureBuilt()}KB={leg:1};G=null}
+ if(kombiSel){if(!KB||KB.leg!==1||mode!=='sl'){KB={leg:1};mode='sl';ensureBuilt()}KB={leg:1};G=KG?KG.a:null}
  restartLeg();if(kombiSel)flash('Kombinacija · 1. vožnja: slalom','good')}
 function ensureBuilt(){if(built!==disc+mode){built=disc+mode;buildWorld()}}
 function restartLeg(){
@@ -984,7 +987,7 @@ function gameTick(dt){
   if(P.s>=FIN){state='finish';P.fin=true;run.timing=false;record();blip(660,0.15);setTimeout(()=>blip(990,0.4),160);
    flash(run.dsq?'Cilj · DSQ':C.park?'Cilj! '+run.score+' točk':'Cilj! '+fmt(run.t),run.dsq?'bad':'good')}
  }
- if(state==='finish'&&!endShown){run.finT+=dt;if((run.celT||0)>2.2||run.finT>12){endShown=true;showEnd()}}
+ if(state==='finish'&&!endShown){run.finT+=dt;if((run.celT||0)>(KB&&KB.leg===1?0.6:2.2)||run.finT>12){endShown=true;showEnd()}}
  if(C.gate&&!P.air){const sl=C.gate==='sl'&&disc!=='board';
   for(let i=Math.max(0,run.next-1);i<Math.min(gates.length,run.next+1);i++){const g=gates[i];
    if(!g.hit&&Math.abs(P.s-g.s)<0.9){const o=g.piv[0],ud=o.userData,shX=P.x-Math.sin(P.beta)*0.85*Math.cos(P.psi),cx=o.position.x;
@@ -1029,6 +1032,7 @@ function visualTick(dt){
  if(state==='finish'&&!P.air)celebrate(SK,dt);else if(SK.cel){SK.cel=0;SK.celYaw=0}
  if(G&&ghostM.root.visible){const t=state==='run'||state==='finish'?(run.timing||state==='finish'?run.t:0):0,g=ghostAt(t);
   placeRoot(ghostM,V(g.x,g.y,-g.s),g.flip,g.psi+g.spin+(g.fl&32?Math.PI/2:0),g.fl&16?1.25:0);
+  if(ghostM.label)ghostM.label.material.opacity=clamp((Math.hypot(g.x-P.x,g.s-P.s)-3)/12,0,0.5);
   poseModel(ghostM,{beta:g.beta,tuck:!!(g.fl&1),plow:!!(g.fl&2),air:!!(g.fl&4),grab:!!(g.fl&8)},dt);
   const dd=ghostM.root.position.distanceTo(cam.position);GHOSTM.opacity=clamp((dd-2)/6,0.12,0.45)}
  sun.position.copy(p).add(SUNOFF);sun.target.position.copy(p);
@@ -1064,7 +1068,7 @@ let lastRun=null;
 function resultVal(){if(KB&&KB.leg===2)return KB.t1+run.t;return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
 function showEnd(){
  try{localStorage.setItem(KB&&KB.leg===1?'alpi-zadnja-kombi-sl':'alpi-zadnja',JSON.stringify({t:run.t,dsq:run.dsq,disc,mode,kombi:kombiSel,st:8,rec:run.rec,gates:gates.map(g=>({s:g.s,xt:g.xt,xo:g.xo}))}))}catch(e){}
- if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
+ if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.rec1=run.rec.slice();KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
  const kb=KB&&kombiSel,kv=kb&&KB.leg===2;
  const carve=run.moveT>0?Math.round(run.carveT/run.moveT*100):0,race=!!C.gate,sl=C.gate==='sl',bd=disc==='board';
  $('eMode').textContent=(bd?'Bordanje · ':'Smučanje · ')+(kb?'Kombinacija'+(kv?'':' · slalom'):C.name)+' · Rogla';
@@ -1097,7 +1101,7 @@ function showEnd(){
  if(!C.park&&carve>=55&&run.tuckT<3)tips.push('Na bolj ravnih delih pojdi v '+(bd?'nizek počep':'smuk')+' (W, ↑ ali prst naprej): manj zračnega upora, več hitrosti.');
  if(!tips.length)tips.push('Lepa vožnja! Zdaj poskusi isto progo še hitreje in premagaj senco najboljšega.');
  const ul=$('eTips');ul.innerHTML='';tips.slice(0,2).forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});
- lastRun=run.dsq?null:{val,t:kv?val:run.t,coins:run.coins,rec:kb?null:run.rec.slice()};
+ lastRun=run.dsq?null:{val,t:kv?val:run.t,coins:run.coins,rec:kb?(KB.rec1?[KB.rec1.length/8,0,0,0,0,0,0,0].concat(KB.rec1,run.rec):null):run.rec.slice()};
  $('saveBox').hidden=!lastRun;$('saveMsg').textContent='';$('saveBtn').disabled=false;
  const nm=Store.lsGet('alpi-name','');if(nm)$('nm').value=nm;
  $('end').hidden=false;$('hint').hidden=true;showPad(false);renderLB('');renderPodium();
@@ -1117,7 +1121,7 @@ async function renderLB(meId){
   const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
   const n=document.createElement('span');n.className='nm';n.textContent=r.nov&&!nm?'Ti (vpiši ime spodaj)':r.name;
   const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r,m);li.append(rk,n,vl);
-  if(!kombiSel&&!r.me&&!r.nov){const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
+  if(!r.me&&!r.nov){const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
    b.onclick=async()=>{b.disabled=true;await loadGhost(r.id);$('ghostSel').value=r.id;restart()};li.append(b)}
   ol.append(li)};
  rows.slice(0,10).forEach(row);
@@ -1150,13 +1154,13 @@ function syncModes(){const bd=disc==='board';for(const m of['sg','dh','kombi']){
  if(bd&&(mode==='sg'||mode==='dh'||kombiSel)){mode='gs';kombiSel=false;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m==='gs'))}}
 document.querySelectorAll('#disc .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x===b));disc=b.dataset.d;syncModes();$('ghostSel').value='';refreshGhostSel();dressFor(SK);totD=disc;renderTot();renderMlb()});
 let built='';
-$('play').onclick=async()=>{ev('zacel',{d:disc,m:kombiSel?'kombi':mode});audioInit();if(AC&&AC.state==='suspended')AC.resume();
+$('play').onclick=async()=>{ev('zacel',{d:disc,m:kombiSel?'kombi':mode});audioInit();KG=null;if(AC&&AC.state==='suspended')AC.resume();
  $('play').disabled=true;if(kombiSel){mode='sl';KB={leg:1}}
  if(built!==disc+mode){$('play').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));built=disc+mode;buildWorld()}
- await loadGhost(kombiSel?'':$('ghostSel').value);
+ await loadGhost($('ghostSel').value);
  $('menu').hidden=true;$('play').textContent='Na start';$('play').disabled=false;restart()};
 $('again').onclick=()=>restart();
-$('kGo').onclick=async()=>{$('kGo').disabled=true;$('kGo').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));KB.leg=2;mode='dh';ensureBuilt();
+$('kGo').onclick=async()=>{$('kGo').disabled=true;$('kGo').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));KB.leg=2;mode='dh';ensureBuilt();G=KG?KG.b:null;
  $('kGo').disabled=false;$('kGo').textContent='Na start smuka';restartLeg();flash('Kombinacija · 2. vožnja: smuk','good')};
 $('kMenu').onclick=()=>openMenu();
 function rebuildSkier(){if(SK){scene.remove(SK.root)}SK=makeAlpi(false,LOOK,BIB);dressFor(SK)}
@@ -1240,9 +1244,9 @@ async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAl
   const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;if(typeof r.date==='string'){const d=document.createElement('div');d.className='dt';d.textContent=r.date.split('-').reverse().join('. ');nm.append(d)}
   const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r,lbM);
   const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
-  b.onclick=async()=>{b.disabled=true;disc=lbD;mode=lbM;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x.dataset.d===disc));syncModes();
-   document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m===mode));dressFor(SK);await refreshGhostSel();$('ghostSel').value=r.id;$('lbov').hidden=true;$('menu').hidden=false;$('play').click()};
-  li.append(rk,nm,vl);if(lbM!=='kombi')li.append(b);ol.append(li)});
+  b.onclick=async()=>{b.disabled=true;disc=lbD;kombiSel=lbM==='kombi';mode=kombiSel?'sl':lbM;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x.dataset.d===disc));syncModes();
+   document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m===(kombiSel?'kombi':mode)));dressFor(SK);await refreshGhostSel();$('ghostSel').value=r.id;$('lbov').hidden=true;$('menu').hidden=false;$('play').click()};
+  li.append(rk,nm,vl,b);ol.append(li)});
  $('lbAllNote').textContent=(rows.length?'':'Na tej progi še ni rezultatov. ')+(Store.shared?'Lestvica je skupna vsem igralcem na alpskasola.com.':'Lestvica je shranjena v tej napravi.')}
 $('lbBtn').onclick=()=>{lbD=totD;lbM=totG==='fs'?'skupnofs':'skupno';$('menu').hidden=true;$('lbov').hidden=false;renderAll()};
 $('lbBack').onclick=()=>{$('lbov').hidden=true;$('menu').hidden=false};
