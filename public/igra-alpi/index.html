@@ -67,41 +67,106 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 .pod .me .pn{color:var(--o)}.pod .me .pb{box-shadow:0 0 0 3px var(--o)}
 .podt{font-weight:800;font-size:18px;text-align:center;margin-top:16px;color:#f2c230}
 .lb .pts{font-size:12px;opacity:.65}
+.card.mcard{width:min(1120px,100%)}
+.mgrid{display:grid;gap:16px;margin-top:14px}
+.tot,.play{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px}
+.tot h2,.play h2{margin:0;font-size:22px;font-weight:800;line-height:1.1}
+.toth{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin-bottom:10px}
+.totd{font-size:13px;font-weight:600;color:var(--o)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.22)}
+.seg button{min-height:42px;border:0;border-radius:10px;background:none;font-weight:600;font-size:14px;opacity:.75}
+.seg button.on{background:var(--o);opacity:1}
+.seg2{margin-top:0}
+#totDisc,#lbD{display:inline-grid;grid-template-columns:auto auto;padding:3px;border-radius:999px}
+#totDisc button,#lbD button{min-height:32px;padding:0 14px;border-radius:999px;font-size:13px}
+.toth{align-items:center}
+.seg.tabs{grid-template-columns:1fr 1fr}
+#lbM{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#lbM::-webkit-scrollbar{display:none}
+#lbM button{flex:1 0 auto;min-height:38px;padding:0 12px;font-size:13px;white-space:nowrap}
+#lbS button{min-height:38px;font-size:13px}
+#lbD{margin-top:14px}
+.lbt{margin:18px 0 0;font-size:20px;font-weight:800}
+.lb li .rk{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:14px}
+.lb li[data-r="1"] .rk{background:#f2c230;color:var(--n)}.lb li[data-r="2"] .rk{background:#d4dbe5;color:var(--n)}.lb li[data-r="3"] .rk{background:#d39363;color:var(--n)}
+.lb li{min-height:48px}
+#lbov .card{width:min(760px,100%)}
+.tl{margin:10px 0 0}.tl li{grid-template-columns:30px minmax(0,1fr) auto!important;min-height:48px}
+.tl .vl{font-weight:800}.tl .pts{font-size:12px;opacity:.6}
+.grp{grid-column:1/-1;font-size:12px;font-weight:600;opacity:.6;margin:6px 0 -2px}
+.grp:first-child{margin-top:0}
+.mlb{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.18)}
+.mlbh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;font-size:15px}
+.lnk{border:0;background:none;color:var(--o);font-weight:600;font-size:14px;min-height:36px;padding:0 4px}
+.mlb .lb li{min-height:42px;padding:4px 8px;font-size:14px;grid-template-columns:30px minmax(0,1fr) auto!important}
+.mlb .note{margin-top:4px}
+.ctl{margin-top:16px;border-radius:12px;background:rgba(255,255,255,.05)}
+.ctl summary{cursor:pointer;padding:12px 14px;font-size:14px;font-weight:600;min-height:44px;list-style-position:inside}
+.ctl .keys{padding:0 10px 10px}
+.gobar{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:4px 16px 16px;background:linear-gradient(rgba(12,35,64,0),var(--n) 30%);border-radius:0 0 18px 18px}
+@media(min-width:900px){
+ .mgrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+ .tot{position:sticky;top:0}
+ .gobar{position:static;background:none;margin:0;padding:0}
+}
+#disc{grid-template-columns:1fr 1fr}
+.toth h2{white-space:nowrap}
+@media(max-width:600px){#modes{grid-template-columns:1fr 1fr}#modes .opt{min-height:56px;padding:9px 11px}#modes .opt small{font-size:12px;line-height:1.3}
+ #disc .opt.pic{padding:10px 12px 52px;min-height:0}#disc .opt.pic img{height:56px;right:4px;bottom:-4px}
+ .tot,.play{padding:14px}.tot h2,.play h2{font-size:20px}}
+@media(max-width:899px){
+ .tl li:nth-child(n+6){display:none}
+ .tot .note#totDesc{display:none}
+}
 .foot{margin:12px 0 0;font-size:13px;opacity:.6;text-align:center}
 </style>
 <div id="menu" class="ov">
- <div class="card">
+ <div class="card mcard">
   <div class="head">
-   <div><h1>ALPI Rogla Challenge</h1><p class="sub">Smučaj ali bordaj z ALPIJEM, vpiši se na lestvico in premagaj senco najhitrejšega.</p></div>
+   <div><h1>ALPI Rogla Challenge</h1><p class="sub">Poglej, kdo vodi, izberi progo in ga poskusi prehiteti.</p></div>
    <img src="img/alpi-wave.webp" alt="ALPI maha">
   </div>
-  <div class="lbl">1. Izberi disciplino</div>
-  <div class="opts" id="disc">
-   <button class="opt pic on" data-d="ski"><b>Smučanje</b><small>ALPI na smučeh</small><img src="img/alpi-ski.webp" alt=""></button>
-   <button class="opt pic" data-d="board"><b>Bordanje</b><small>ALPI na deski</small><img src="img/alpi-board.webp" alt=""></button>
+  <div class="mgrid">
+   <section class="tot" aria-labelledby="totH">
+    <div class="toth"><h2 id="totH">Skupni seštevek</h2><div class="seg" id="totDisc"><button class="on" data-d="ski">Smučanje</button><button data-d="board">Bordanje</button></div></div>
+    <div class="seg seg2" id="totG"><button class="on" data-g="alp">Alpske discipline</button><button data-g="fs">Freestyle</button></div>
+    <p class="note" id="totDesc"></p>
+    <div class="lb"><ol class="tl" id="totList"></ol></div>
+    <p class="note" id="totNote"></p>
+    <button class="sec wide" id="lbBtn">Vse lestvice in časi</button>
+   </section>
+   <section class="play" aria-labelledby="playH">
+    <h2 id="playH">Igraj</h2>
+    <div class="lbl">1. Smučanje ali bordanje</div>
+    <div class="opts" id="disc">
+     <button class="opt pic on" data-d="ski"><b>Smučanje</b><small>ALPI na smučeh</small><img src="img/alpi-ski.webp" alt=""></button>
+     <button class="opt pic" data-d="board"><b>Bordanje</b><small>ALPI na deski</small><img src="img/alpi-board.webp" alt=""></button>
+    </div>
+    <div class="lbl">2. Napis na dresu</div>
+    <div class="bibrow"><input id="bib" type="text" maxlength="12" autocomplete="off" placeholder="Priimek" aria-label="Napis na dresu"><span>Tvoj priimek, ALPI ga nosi na dresu.</span></div>
+    <div class="lbl">3. Proga</div>
+    <div class="opts" id="modes">
+     <div class="grp">Alpske discipline · štejejo za alpski seštevek</div>
+     <button class="opt on" data-m="sl"><b>Slalom</b><small>Kratki zavoji, zbijaj količke</small></button>
+     <button class="opt" data-m="gs"><b>Veleslalom</b><small>Daljši zavoji, vratca z zastavicami</small></button>
+     <button class="opt" data-m="sg"><b>Super-G</b><small class="ds">Hitrost in široki zavoji</small></button>
+     <button class="opt" data-m="dh"><b>Smuk</b><small class="ds">Najhitreje, z dvema skokoma</small></button>
+     <button class="opt" data-m="kombi"><b>Kombinacija</b><small class="ds">Slalom, nato smuk. Šteje skupni čas.</small></button>
+     <div class="grp">Freestyle · štejeta za freestyle seštevek</div>
+     <button class="opt" data-m="park"><b>Freestyle park</b><small>Skakalnice, drogovi, salte in obrati</small></button>
+     <button class="opt" data-m="free"><b>Prosta vožnja</b><small>Poberi ALPI žetone</small></button>
+    </div>
+    <div class="mlb"><div class="mlbh"><span id="mlbT">Lestvica</span><button class="lnk" id="mlbAll">Vsi rezultati</button></div><div class="lb"><ol id="mlb"></ol></div><p class="note" id="mlbN"></p></div>
+    <div class="lbl">4. Tekmuj proti senci</div>
+    <select id="ghostSel" aria-label="Izberi senco"><option value="">Brez sence</option></select>
+    <p class="note" id="ghostNote">Senca je posnetek vožnje nekoga z lestvice. Med vožnjo vidiš, kje je hitrejši.</p>
+    <details class="ctl"><summary>Upravljanje: tipkovnica in telefon</summary>
+    <div class="keys">
+     <div><p><strong>Tipkovnica</strong></p><p><kbd>W</kbd> <kbd>↑</kbd> smuk · v parku v zraku salto naprej</p><p><kbd>S</kbd> <kbd>↓</kbd> plug · v zraku salto nazaj</p><p><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd> zavoj · v zraku obrat</p><p><kbd>R</kbd> ponovi vožnjo</p></div>
+     <div><p><strong>Telefon: dva palca</strong></p><p>Levi palec: Smuk (naprej) in Plug (zaviranje)</p><p>Desni palec: gumba za levo in desno</p><p>V zraku: levo/desno obrat, Smuk ali Plug salto, brez gumba grab.</p><p>Kratek pritisk je carving, dolg pa oddrsavanje.</p></div>
+    </div></details>
+    <div class="gobar"><button class="go" id="play" disabled>Nalagam progo…</button></div>
+   </section>
   </div>
-  <div class="lbl">2. Napis na dresu</div>
-  <div class="bibrow"><input id="bib" type="text" maxlength="12" autocomplete="off" placeholder="Priimek" aria-label="Napis na dresu"><span>Napiši svoj priimek. ALPI ga nosi na dresu spredaj in zadaj.</span></div>
-  <div class="lbl">3. Izberi progo</div>
-  <div class="opts" id="modes">
-   <button class="opt on" data-m="sl"><b>Slalom</b><small>Kratki zavoji, zbijaj količke</small></button>
-   <button class="opt" data-m="gs"><b>Veleslalom</b><small>Daljši zavoji, vratca z zastavicami</small></button>
-   <button class="opt" data-m="sg"><b>Super-G</b><small class="ds">Hitrost in široki zavoji</small></button>
-   <button class="opt" data-m="dh"><b>Smuk</b><small class="ds">Najhitreje, z dvema skokoma</small></button>
-   <button class="opt" data-m="kombi"><b>Kombinacija</b><small class="ds">Slalom, takoj nato smuk. Šteje skupni čas.</small></button>
-   <button class="opt" data-m="park"><b>Freestyle park</b><small>Skakalnice, drogovi, salte in obrati</small></button>
-   <button class="opt" data-m="free"><b>Prosta vožnja</b><small>Poberi ALPI žetone</small></button>
-  </div>
-  <div class="lbl">4. Tekmuj proti senci</div>
-  <select id="ghostSel" aria-label="Izberi senco"><option value="">Brez sence</option></select>
-  <p class="note" id="ghostNote">Senca je posnetek vožnje nekoga z lestvice. Med vožnjo vidiš, kje je hitrejši.</p>
-  <div class="lbl">Upravljanje</div>
-  <div class="keys">
-   <div><p><strong>Tipkovnica</strong></p><p><kbd>W</kbd> <kbd>↑</kbd> smuk · v parku v zraku salto naprej</p><p><kbd>S</kbd> <kbd>↓</kbd> plug · v zraku salto nazaj</p><p><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd> zavoj · v zraku obrat</p><p><kbd>R</kbd> ponovi vožnjo</p></div>
-   <div><p><strong>Telefon: dva palca</strong></p><p>Levi palec: Smuk (naprej) in Plug (zaviranje)</p><p>Desni palec: gumba za levo in desno</p><p>V zraku: levo/desno obrat, Smuk ali Plug salto, brez gumba grab.</p><p>Kratek pritisk je carving, dolg pa oddrsavanje.</p></div>
-  </div>
-  <button class="go" id="play" disabled>Nalagam progo…</button>
-  <button class="sec wide" id="lbBtn">Lestvica rezultatov</button>
   <p class="foot">Alpska šola Rogla · Migaj z nami, zmaguj zase.</p>
  </div>
 </div>
@@ -165,6 +230,7 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
 .lb ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .lb li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);font-size:15px}
 .lb li.me{background:rgba(255,107,26,.25)}
+.lb li.gap{display:block;min-height:0;background:none;text-align:center;padding:0;opacity:.6;font-weight:800;letter-spacing:2px}
 .lb .rk{font-weight:800;text-align:center}.lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb .vl{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lb button{min-height:36px;padding:0 10px;border-radius:9px;border:2px solid rgba(255,255,255,.3);background:none;font-size:13px;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row .go{flex:2 1 200px}
@@ -203,8 +269,12 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
 <div id="lbov" class="ov" hidden>
  <div class="card">
   <div class="ehead"><div><div class="lbl" style="margin-top:0">ALPI Rogla Challenge</div><h2>Lestvica rezultatov</h2></div><img src="img/alpi-thumbs.webp" alt="ALPI"></div>
-  <div class="lbl">Disciplina</div><div class="chips" id="lbD"><button data-d="ski">Smučanje</button><button data-d="board">Bordanje</button></div>
-  <div class="lbl">Proga</div><div class="chips" id="lbM"><button data-m="sl">Slalom</button><button data-m="gs">Veleslalom</button><button data-m="sg">Super-G</button><button data-m="dh">Smuk</button><button data-m="kombi">Kombinacija</button><button data-m="park">Freestyle park</button><button data-m="free">Prosta vožnja</button><button data-m="skupno">Skupni seštevek</button></div>
+  <div class="seg" id="lbD"><button data-d="ski">Smučanje</button><button data-d="board">Bordanje</button></div>
+  <div class="lbl">Skupni seštevek</div>
+  <div class="seg tabs" id="lbS"><button data-m="skupno">Alpske discipline</button><button data-m="skupnofs">Freestyle</button></div>
+  <div class="lbl">Posamezne discipline</div>
+  <div class="seg tabs grid" id="lbM"><button data-m="sl">Slalom</button><button data-m="gs">Veleslalom</button><button data-m="sg">Super-G</button><button data-m="dh">Smuk</button><button data-m="kombi">Kombinacija</button><button data-m="park">Freestyle park</button><button data-m="free">Prosta vožnja</button></div>
+  <h3 class="lbt" id="lbTitle"></h3>
   <div class="lb" style="margin-top:14px"><ol id="lbAll"></ol><p class="note" id="lbAllNote"></p></div>
   <button class="go" id="lbBack">Nazaj v meni</button>
  </div>
@@ -894,6 +964,7 @@ function audioTick(){if(!AC||!wind)return;const t=AC.currentTime,on=state==='run
 let lastRun=null;
 function resultVal(){if(KB&&KB.leg===2)return KB.t1+run.t;return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
 function showEnd(){
+ try{localStorage.setItem('alpi-zadnja',JSON.stringify({t:run.t,dsq:run.dsq,disc,mode,kombi:kombiSel,st:8,rec:run.rec,gates:gates.map(g=>({s:g.s,xt:g.xt,xo:g.xo}))}))}catch(e){}
  if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
  const kb=KB&&kombiSel,kv=kb&&KB.leg===2;
  const carve=run.moveT>0?Math.round(run.carveT/run.moveT*100):0,race=!!C.gate,sl=C.gate==='sl',bd=disc==='board';
@@ -934,16 +1005,31 @@ function showEnd(){
  if(!run.dsq)ev('cilj',{d:disc,m:kb?'kombi':mode,v:val});
 }
 async function renderLB(meId){
+ const m=kombiSel?'kombi':mode,k=Store.key(),pk=!!(COURSES[m]||{}).park;
  $('lbName').textContent=(disc==='board'?'bordanje, ':'smučanje, ')+(kombiSel?'kombinacija':C.name.toLowerCase());
- const ol=$('lb');ol.innerHTML='';const rows=sortLB(await Store.list(Store.key()));
+ const ol=$('lb');ol.innerHTML='';let rows=sortLB(await Store.list(k),m);
+ const nm=Store.lsGet('alpi-name',''),myId=meId||(nm?k+'_'+Store.slug(nm):'');
+ rows=rows.map(r=>r.id===myId?Object.assign({},r,{me:true}):r);
+ if(!meId&&lastRun){const old=rows.find(r=>r.me);const better=!old||(pk?lastRun.val>old.val:lastRun.val<old.val);
+  if(better){rows=rows.filter(r=>!r.me);rows.push({id:'__me',name:nm||'Ti',val:lastRun.val,t:lastRun.t,coins:lastRun.coins,me:true,nov:true});rows.sort((a,b)=>pk?b.val-a.val:a.val-b.val)}}
+ const rank=rows.findIndex(r=>r.me)+1;
  $('lbNote').textContent=(rows.length?'':'Še ni rezultatov. Bodi prvi! ')+(Store.shared?'Lestvica je skupna vsem igralcem na alpskasola.com, zato vsi vidijo ime in priimek.':'Lestvica je shranjena v tej napravi.');
- rows.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(r.id===meId)li.className='me';
+ const row=(r,i)=>{const li=document.createElement('li');if(r.me)li.className='me';li.dataset.r=i+1;
   const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
-  const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
-  const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r);
-  const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
-  b.onclick=async()=>{b.disabled=true;await loadGhost(r.id);$('ghostSel').value=r.id;restart()};
-  li.append(rk,nm,vl);if(!kombiSel)li.append(b);ol.append(li)});
+  const n=document.createElement('span');n.className='nm';n.textContent=r.nov&&!nm?'Ti (vpiši ime spodaj)':r.name;
+  const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r,m);li.append(rk,n,vl);
+  if(!kombiSel&&!r.me&&!r.nov){const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
+   b.onclick=async()=>{b.disabled=true;await loadGhost(r.id);$('ghostSel').value=r.id;restart()};li.append(b)}
+  ol.append(li)};
+ rows.slice(0,10).forEach(row);
+ if(rank>10){const gap=document.createElement('li');gap.className='gap';gap.textContent='…';ol.append(gap);row(rows[rank-1],rank-1)}
+ /* stopničke: vedno prvi trije */
+ const box=$('podBox');podStop();if(!rows.length){box.hidden=true;return}
+ $('podT').textContent=rank===1?'Zmaga! Si na najvišji stopnički.':rank===2||rank===3?rank+'. mesto, na stopničkah si!':rank?'Tvoje mesto: '+rank+'.':'Najboljši trije';
+ const pod=$('pod');pod.innerHTML='';[1,0,2].forEach(i=>{const r=rows[i],c=document.createElement('div');c.className='pc p'+(i+1)+(r&&r.me?' me':'');
+  const n=document.createElement('div');n.className='pn';n.textContent=r?(r.nov&&!nm?'Ti':r.name):'–';const v=document.createElement('div');v.className='pv';v.textContent=r?fmtVal(r,m):'';c.append(n,v);pod.append(c)});
+ box.hidden=false;podium3D([rows[0],rows[1],rows[2]]);
+ if(!meId&&rank>=1&&rank<=3){blip(784,0.15,'sine',0.2);setTimeout(()=>blip(1047,0.3,'sine',0.2),170)}
 }
 $('saveBtn').onclick=async()=>{
  const name=$('nm').value.replace(/\s+/g,' ').trim();
@@ -954,16 +1040,16 @@ $('saveBtn').onclick=async()=>{
  if(!better){$('saveMsg').textContent='Tvoj prejšnji rezultat ('+fmtVal(old)+') je boljši, zato ostane na lestvici.';renderLB(id);return}
  const res=await Store.save({id,k,name,val:lastRun.val,t:lastRun.t,coins:lastRun.coins,disc,mode:kombiSel?'kombi':mode,dres:BIB||cleanBib(lastWord(name)),date:new Date().toISOString().slice(0,10)},lastRun.rec?{st:8,g:lastRun.rec}:null);
  $('saveMsg').textContent=res==='fail'?'Rezultata ni bilo mogoče shraniti.':kombiSel?'Shranjeno! Tvoj skupni čas je na lestvici kombinacije.':'Shranjeno! Zdaj te lahko drugi izzovejo s tvojo senco.';
- renderLB(id);refreshGhostSel();renderPodium();
+ renderLB(id);refreshGhostSel();renderPodium();renderTot();
  if(res!=='fail')ev('shranil',{d:disc,m:kombiSel?'kombi':mode,v:lastRun.val});
 };
-function openMenu(){podStop();$('kmid').hidden=true;KB=null;showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
+function openMenu(){renderTot();renderMlb();podStop();$('kmid').hidden=true;KB=null;showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
 
 /* meni */
-document.querySelectorAll('#modes .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x===b));kombiSel=b.dataset.m==='kombi';mode=kombiSel?'sl':b.dataset.m;$('ghostSel').value='';refreshGhostSel()});
+document.querySelectorAll('#modes .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x===b));kombiSel=b.dataset.m==='kombi';mode=kombiSel?'sl':b.dataset.m;$('ghostSel').value='';refreshGhostSel();renderMlb()});
 function syncModes(){const bd=disc==='board';for(const m of['sg','dh','kombi']){const b=document.querySelector('#modes [data-m='+m+']');b.disabled=bd;b.querySelector('small').textContent=bd?'Samo smučanje':m==='sg'?'Hitrost in široki zavoji':m==='kombi'?'Slalom, takoj nato smuk. Šteje skupni čas.':'Najhitreje, z dvema skokoma'}
  if(bd&&(mode==='sg'||mode==='dh'||kombiSel)){mode='gs';kombiSel=false;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m==='gs'))}}
-document.querySelectorAll('#disc .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x===b));disc=b.dataset.d;syncModes();$('ghostSel').value='';refreshGhostSel();dressFor(SK)});
+document.querySelectorAll('#disc .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x===b));disc=b.dataset.d;syncModes();$('ghostSel').value='';refreshGhostSel();dressFor(SK);totD=disc;renderTot();renderMlb()});
 let built='';
 $('play').onclick=async()=>{ev('zacel',{d:disc,m:kombiSel?'kombi':mode});audioInit();if(AC&&AC.state==='suspended')AC.resume();
  $('play').disabled=true;if(kombiSel){mode='sl';KB={leg:1}}
@@ -978,16 +1064,7 @@ function rebuildSkier(){if(SK){scene.remove(SK.root)}SK=makeAlpi(false,LOOK,BIB)
 $('bib').value=BIB;$('bib').oninput=()=>{BIB=cleanBib($('bib').value);try{localStorage.setItem('alpi-dres',BIB)}catch(e){}clearTimeout(rebuildSkier.t);rebuildSkier.t=setTimeout(rebuildSkier,250)};
 
 /* stopničke */
-async function renderPodium(){const box=$('podBox');box.hidden=true;podStop();if(!lastRun)return;
- const k=Store.key(),pk=!!C.park&&!kombiSel,nm=Store.lsGet('alpi-name',''),myId=nm?k+'_'+Store.slug(nm):'';
- let rows=sortLB(await Store.list(k),kombiSel?'kombi':mode);const old=rows.find(r=>r.id===myId),better=v=>!old||old.val===v||(pk?v>old.val:v<old.val);
- if(!better(lastRun.val))return;rows=rows.filter(r=>r.id!==myId);rows.push({id:'__me',name:nm||'Ti',val:lastRun.val,t:lastRun.t,coins:lastRun.coins,me:true});
- rows.sort((a,b)=>pk?b.val-a.val:a.val-b.val);const rank=rows.findIndex(r=>r.me)+1;if(rank<1||rank>3)return;
- $('podT').textContent=rank===1?'Zmaga! Si na najvišji stopnički.':rank+'. mesto, na stopničkah si!';
- const pod=$('pod');pod.innerHTML='';[1,0,2].forEach(i=>{const r=rows[i],c=document.createElement('div');c.className='pc p'+(i+1)+(r&&r.me?' me':'');
-  const n=document.createElement('div');n.className='pn';n.textContent=r?r.name:'–';const v=document.createElement('div');v.className='pv';v.textContent=r?fmtVal(r,kombiSel?'kombi':mode):'';
-  const b=document.createElement('div');b.className='pb';b.textContent=i+1;c.append(n,v,b);pod.append(c)});
- box.hidden=false;podium3D([rows[0],rows[1],rows[2]]);blip(784,0.15,'sine',0.2);setTimeout(()=>blip(1047,0.3,'sine',0.2),170)}
+function renderPodium(){}
 
 /* stopničke: pravi ALPI s priimkom na prsih */
 const POD_IMG={1:{src:'img/alpi-jump.webp',r:[140,207,78,36],c:'#0a244b',rot:-0.06},2:{src:'img/alpi-thumbs.webp',r:[106,203,86,34],c:'#0e254d',rot:-0.05},3:{src:'img/alpi-wave.webp',r:[107,208,79,40],c:'#0d224d',rot:-0.08}};
@@ -1017,28 +1094,50 @@ function podium3D(top){const cv=$('podC');PD.on=false;PD.top=top;PD.fig=[];PD.t=
 function podStop(){PD.on=false}
 
 /* skupni seštevek */
-const OVR={ski:['sl','gs','sg','dh','kombi','park'],board:['sl','gs','park']};
-const SHORT={sl:'SL',gs:'VSL',sg:'SG',dh:'SMUK',kombi:'KOMB',park:'PARK'};
-async function overall(d){const tot={};
- const lists=await Promise.all(OVR[d].map(m=>Store.list(d+'_'+m).then(r=>[m,sortLB(r,m)])));
+const OVR={ski:{alp:['sl','gs','sg','dh','kombi'],fs:['park','free']},board:{alp:['sl','gs'],fs:['park','free']}};
+const GRP={alp:'Alpske discipline',fs:'Freestyle'};
+const SHORT={sl:'SL',gs:'VSL',sg:'SG',dh:'SMUK',kombi:'KOMB',park:'PARK',free:'PROSTA'};
+async function overall(d,g='alp'){const tot={};
+ const lists=await Promise.all(OVR[d][g].map(m=>Store.list(d+'_'+m).then(r=>[m,sortLB(r,m)])));
  for(const [m,rows] of lists){const seen=new Set();let i=0;for(const r of rows){const id=Store.slug(r.name);if(seen.has(id))continue;seen.add(id);const p=WCP[i++]||0;if(!p)break;
   const o=tot[id]||(tot[id]={name:r.name,pts:0,parts:[]});o.pts+=p;o.parts.push(SHORT[m]+' '+p)}}
- return Object.values(tot).sort((a,b)=>b.pts-a.pts)}$('rs').onclick=()=>{if(state!=='menu')restart()};$('toMenu').onclick=()=>openMenu();$('mn').onclick=()=>openMenu();
+ return Object.values(tot).sort((a,b)=>b.pts-a.pts)}
+const discNames=m=>m.map(x=>({sl:'slalom',gs:'veleslalom',sg:'super-G',dh:'smuk',kombi:'kombinacija',park:'freestyle park',free:'prosta vožnja'})[x]).join(', ');
+async function renderMlb(){const m=kombiSel?'kombi':mode,d=disc,k=d+'_'+m;
+ $('mlbT').textContent='Lestvica · '+(d==='board'?'bordanje, ':'')+(kombiSel?'Kombinacija':COURSES[mode].name);
+ const rows=sortLB(await Store.list(k),m);if((kombiSel?'kombi':mode)!==m||disc!==d)return;const ol=$('mlb');ol.innerHTML='';
+ rows.slice(0,5).forEach((r,i)=>{const li=document.createElement('li');li.dataset.r=i+1;const a=document.createElement('span');a.className='rk';a.textContent=i+1;
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;const v=document.createElement('span');v.className='vl';v.textContent=fmtVal(r,m);li.append(a,nm,v);ol.append(li)});
+ $('mlbN').textContent=rows.length?'':'Na tej progi še ni rezultatov. Bodi prvi!'}
+let totG='alp',totD='ski';
+$('mlbAll')&&($('mlbAll').onclick=()=>{lbD=disc;lbM=kombiSel?'kombi':mode;$('menu').hidden=true;$('lbov').hidden=false;renderAll()});
+async function renderTot(){const d=totD,g=totG;document.querySelectorAll('#totG button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));document.querySelectorAll('#totDisc button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));$('totDesc').textContent='Šteje: '+discNames(OVR[d][g])+'. 1. mesto 50 točk, 2. mesto 40, 3. mesto 30 …';
+ const rows=await overall(d,g);if(d!==totD||g!==totG)return;const ol=$('totList');ol.innerHTML='';let prev=null,rk=0;
+ rows.slice(0,10).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');
+  const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
+  const pp=document.createElement('div');pp.className='pts';pp.textContent=r.parts.join(' · ');nm.append(pp);
+  const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
+ $('totNote').textContent=rows.length?'':'Še ni rezultatov. Bodi prvi na seštevku!'}
+document.querySelectorAll('#totG button').forEach(b=>b.onclick=()=>{totG=b.dataset.g;renderTot()});
+document.querySelectorAll('#totDisc button').forEach(b=>b.onclick=()=>{totD=b.dataset.d;renderTot()});
+$('rs').onclick=()=>{if(state!=='menu')restart()};$('toMenu').onclick=()=>openMenu();$('mn').onclick=()=>openMenu();
 
 /* lestvica rezultatov */
 let lbD='ski',lbM='sl';
 function lbChips(){document.querySelectorAll('#lbD button').forEach(b=>b.classList.toggle('on',b.dataset.d===lbD));
- document.querySelectorAll('#lbM button').forEach(b=>{const m=b.dataset.m;b.disabled=lbD==='board'&&(m==='sg'||m==='dh'||m==='kombi');b.classList.toggle('on',m===lbM)})}
+ document.querySelectorAll('#lbS button').forEach(b=>b.classList.toggle('on',b.dataset.m===lbM));
+ document.querySelectorAll('#lbM button').forEach(b=>{const m=b.dataset.m;b.hidden=lbD==='board'&&(m==='sg'||m==='dh'||m==='kombi');b.classList.toggle('on',m===lbM)});
+ const nm={skupno:'Skupni seštevek · alpske discipline',skupnofs:'Skupni seštevek · freestyle'};$('lbTitle').textContent=(lbD==='board'?'Bordanje · ':'Smučanje · ')+(nm[lbM]||(COURSES[lbM]?COURSES[lbM].name:'Kombinacija'))}
 async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAllNote').textContent='Nalagam…';
- if(lbM==='skupno'){const d=lbD,rows=await overall(d);if(lbM!=='skupno'||lbD!==d)return;ol.innerHTML='';let prev=null,rk=0;
+ if(lbM.startsWith('skupno')){const d=lbD,m0=lbM,g=lbM==='skupnofs'?'fs':'alp',rows=await overall(d,g);if(lbM!==m0||lbD!==d)return;ol.innerHTML='';let prev=null,rk=0;
   rows.slice(0,30).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto';
-   const a=document.createElement('span');a.className='rk';a.textContent=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
+   const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
    const pp=document.createElement('div');pp.className='pts';pp.textContent=r.parts.join(' · ');nm.append(pp);
    const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
-  $('lbAllNote').textContent=rows.length?'Točke kot v svetovnem pokalu: 1. mesto 50, 2. mesto 40, 3. mesto 30, nato 25, 23, 20 … do 30. mesta. Štejejo vse discipline'+(d==='ski'?', tudi kombinacija in park.':' (slalom, veleslalom, park).'):'Še ni rezultatov.';return}
+  $('lbAllNote').textContent=rows.length?'Točke kot v svetovnem pokalu: 1. mesto 50, 2. mesto 40, 3. mesto 30, nato 25, 23, 20 … do 30. mesta. '+GRP[g]+': '+discNames(OVR[d][g])+'.':'Še ni rezultatov.';return}
  const k=lbD+'_'+lbM,rows=sortLB(await Store.list(k),lbM);if(lbD+'_'+lbM!==k)return;ol.innerHTML='';
  rows.slice(0,30).forEach((r,i)=>{const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto auto';
-  const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
+  const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;li.dataset.r=i+1;
   const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;if(typeof r.date==='string'){const d=document.createElement('div');d.className='dt';d.textContent=r.date.split('-').reverse().join('. ');nm.append(d)}
   const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r,lbM);
   const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
@@ -1046,10 +1145,10 @@ async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAl
    document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m===mode));dressFor(SK);await refreshGhostSel();$('ghostSel').value=r.id;$('lbov').hidden=true;$('menu').hidden=false;$('play').click()};
   li.append(rk,nm,vl);if(lbM!=='kombi')li.append(b);ol.append(li)});
  $('lbAllNote').textContent=(rows.length?'':'Na tej progi še ni rezultatov. ')+(Store.shared?'Lestvica je skupna vsem igralcem na alpskasola.com.':'Lestvica je shranjena v tej napravi.')}
-$('lbBtn').onclick=()=>{lbD=disc;lbM=kombiSel?'kombi':mode;$('menu').hidden=true;$('lbov').hidden=false;renderAll()};
+$('lbBtn').onclick=()=>{lbD=totD;lbM=totG==='fs'?'skupnofs':'skupno';$('menu').hidden=true;$('lbov').hidden=false;renderAll()};
 $('lbBack').onclick=()=>{$('lbov').hidden=true;$('menu').hidden=false};
 document.querySelectorAll('#lbD button').forEach(b=>b.onclick=()=>{lbD=b.dataset.d;if(lbD==='board'&&(lbM==='sg'||lbM==='dh'||lbM==='kombi'))lbM='gs';renderAll()});
-document.querySelectorAll('#lbM button').forEach(b=>b.onclick=()=>{if(b.disabled)return;lbM=b.dataset.m;renderAll()});
+document.querySelectorAll('#lbM button,#lbS button').forEach(b=>b.onclick=()=>{lbM=b.dataset.m;renderAll()});
 
 /* zanka */
 let last=performance.now(),orbit=0;
@@ -1066,7 +1165,7 @@ async function init(){
  resetSkier();run={t:0,next:0,rec:[]};clearTracks();
  $('play').disabled=false;$('play').textContent='Na start';
  requestAnimationFrame(frame);
- await Store.init();refreshGhostSel();
+ await Store.init();refreshGhostSel();renderTot();renderMlb();
 }
 init();
 ev('odprl');
