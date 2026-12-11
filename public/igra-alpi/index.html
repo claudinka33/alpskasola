@@ -1067,6 +1067,7 @@ function audioTick(){if(!AC||!wind)return;const t=AC.currentTime,on=state==='run
 let lastRun=null;
 function resultVal(){if(KB&&KB.leg===2)return KB.t1+run.t;return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
 function showEnd(){
+ try{if(Store.shared&&run.rec&&run.rec.length){const gk=disc+'_'+mode;fetch('/api/igra',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voznja:{k:gk,name:Store.lsGet('alpi-name',''),t:run.t,dsq:run.dsq,kombi:KB?(KB.leg===1?'slalom':'smuk'):null,rec:run.rec,gates:gates.map(g=>({s:+g.s.toFixed(2),xt:+g.xt.toFixed(2),xo:+g.xo.toFixed(2)}))}})}).catch(()=>{})}}catch(e){}
  try{localStorage.setItem(KB&&KB.leg===1?'alpi-zadnja-kombi-sl':'alpi-zadnja',JSON.stringify({t:run.t,dsq:run.dsq,disc,mode,kombi:kombiSel,st:8,rec:run.rec,gates:gates.map(g=>({s:g.s,xt:g.xt,xo:g.xo}))}))}catch(e){}
  if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.rec1=run.rec.slice();KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
  const kb=KB&&kombiSel,kv=kb&&KB.leg===2;

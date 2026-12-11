@@ -5,6 +5,8 @@ import { sql } from "@vercel/postgres";
 // GET ?ping=1          → preveri, da API deluje
 // GET ?k=ski_sl        → rezultati za disciplino + progo (brez posnetkov)
 // GET ?senca=<id>      → posnetek vožnje (senca) enega rezultata
+// GET ?voznje=<ime>    → zadnjih 10 voženj igralca (tudi DSQ)
+// POST {voznja:{...}}  → shrani posnetek končane vožnje
 // POST {id,k,name,...} → shrani rezultat, če je boljši od prejšnjega istega imena
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -31,6 +33,19 @@ async function tabela() {
     );`;
   await sql`CREATE INDEX IF NOT EXISTS igra_rezultati_k ON igra_rezultati (k);`;
   await sql`ALTER TABLE igra_rezultati ADD COLUMN IF NOT EXISTS dres TEXT;`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS igra_voznje (
+      id BIGSERIAL PRIMARY KEY,
+      ime TEXT,
+      k TEXT NOT NULL,
+      cas DOUBLE PRECISION,
+      dsq BOOLEAN,
+      kombi_del TEXT,
+      posnetek JSONB NOT NULL,
+      vratca JSONB,
+      ustvarjeno TIMESTAMPTZ NOT NULL DEFAULT now()
+    );`;
+  await sql`CREATE INDEX IF NOT EXISTS igra_voznje_ime ON igra_voznje (lower(ime));`;
   pripravljeno = true;
 }
 
@@ -49,6 +64,14 @@ export async function GET(req: NextRequest) {
     if (senca) {
       const r = await sql`SELECT senca FROM igra_rezultati WHERE id = ${senca} LIMIT 1;`;
       return NextResponse.json({ ghost: r.rows[0]?.senca ?? null });
+    }
+
+    // ?voznje=<ime in priimek> → zadnje vožnje tega igralca (tudi DSQ), za popravke senc
+    const vi = s.get("voznje");
+    if (vi) {
+      const r = await sql`SELECT id, ime, k, cas, dsq, kombi_del, posnetek, vratca, ustvarjeno FROM igra_voznje
+        WHERE lower(ime) = lower(${vi}) ORDER BY ustvarjeno DESC LIMIT 10;`;
+      return NextResponse.json({ voznje: r.rows });
     }
 
     const k = s.get("k") || "";
@@ -78,6 +101,22 @@ export async function POST(req: NextRequest) {
   try {
     await tabela();
     const b = await req.json();
+
+    // Vsaka končana vožnja (tudi DSQ) — shrani se posnetek, da ga trener lahko popravi
+    if (b.voznja) {
+      const v = b.voznja;
+      const kk = String(v.k || "");
+      const rec = v.rec;
+      if (!jeKljuc(kk) || !Array.isArray(rec) || rec.length > 8 * 6000 || !rec.every((n: unknown) => Number.isInteger(n)))
+        return NextResponse.json({ ok: false }, { status: 400 });
+      const vr = Array.isArray(v.gates) && v.gates.length <= 200 ? JSON.stringify(v.gates) : null;
+      const im = String(v.name || "").replace(/\s+/g, " ").trim().slice(0, 40) || null;
+      await sql`INSERT INTO igra_voznje (ime, k, cas, dsq, kombi_del, posnetek, vratca)
+        VALUES (${im}, ${kk}, ${Number(v.t) || null}, ${!!v.dsq}, ${v.kombi ? String(v.kombi).slice(0, 10) : null}, ${JSON.stringify({ st: 8, g: rec })}::jsonb, ${vr}::jsonb);`;
+      await sql`DELETE FROM igra_voznje WHERE id < (SELECT COALESCE(MAX(id), 0) - 2000 FROM igra_voznje);`;
+      return NextResponse.json({ ok: true });
+    }
+
     const k = String(b.k || "");
     const ime = String(b.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
     const id = String(b.id || "");
