@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
-const PROGE = ["sl", "gs", "sg", "dh", "park", "free"];
+const PROGE = ["sl", "gs", "sg", "dh", "kombi", "park", "free"];
 const DISC = ["ski", "board"];
 const BOARD_PROGE = ["sl", "gs", "park", "free"];
 
@@ -30,6 +30,7 @@ async function tabela() {
       ustvarjeno TIMESTAMPTZ NOT NULL DEFAULT now()
     );`;
   await sql`CREATE INDEX IF NOT EXISTS igra_rezultati_k ON igra_rezultati (k);`;
+  await sql`ALTER TABLE igra_rezultati ADD COLUMN IF NOT EXISTS dres TEXT;`;
   pripravljeno = true;
 }
 
@@ -54,8 +55,8 @@ export async function GET(req: NextRequest) {
     if (!jeKljuc(k)) return NextResponse.json({ rows: [] });
     const park = k.endsWith("_park");
     const r = park
-      ? await sql`SELECT id, k, ime, val, cas, zetoni, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val DESC LIMIT 100;`
-      : await sql`SELECT id, k, ime, val, cas, zetoni, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val ASC LIMIT 100;`;
+      ? await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val DESC LIMIT 100;`
+      : await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val ASC LIMIT 100;`;
     const rows = r.rows.map((x) => ({
       id: x.id,
       k: x.k,
@@ -63,6 +64,7 @@ export async function GET(req: NextRequest) {
       val: Number(x.val),
       t: x.cas == null ? null : Number(x.cas),
       coins: x.zetoni,
+      dres: x.dres ?? null,
       date: x.datum,
     }));
     return NextResponse.json({ rows });
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
     const cas = Number(b.t);
     const zetoni = Number.isFinite(Number(b.coins)) ? Math.round(Number(b.coins)) : null;
     const park = k.endsWith("_park");
+    const dres = String(b.dres || "").replace(/\s+/g, " ").trim().slice(0, 12) || null;
 
     if (!jeKljuc(k)) return NextResponse.json({ error: "Napačna proga" }, { status: 400 });
     if (ime.length < 3 || !ime.includes(" ")) return NextResponse.json({ error: "Vpiši ime in priimek" }, { status: 400 });
@@ -105,10 +108,11 @@ export async function POST(req: NextRequest) {
     }
     const sencaJson = senca ? JSON.stringify(senca) : null;
     await sql`
-      INSERT INTO igra_rezultati (id, k, ime, val, cas, zetoni, senca, datum)
-      VALUES (${id}, ${k}, ${ime}, ${val}, ${Number.isFinite(cas) ? cas : null}, ${zetoni}, ${sencaJson}::jsonb, CURRENT_DATE)
+      INSERT INTO igra_rezultati (id, k, ime, val, cas, zetoni, senca, dres, datum)
+      VALUES (${id}, ${k}, ${ime}, ${val}, ${Number.isFinite(cas) ? cas : null}, ${zetoni}, ${sencaJson}::jsonb, ${dres}, CURRENT_DATE)
       ON CONFLICT (id) DO UPDATE SET ime = EXCLUDED.ime, val = EXCLUDED.val, cas = EXCLUDED.cas,
-        zetoni = EXCLUDED.zetoni, senca = EXCLUDED.senca, datum = CURRENT_DATE, ustvarjeno = now();`;
+        zetoni = EXCLUDED.zetoni, senca = EXCLUDED.senca, dres = EXCLUDED.dres,
+        datum = CURRENT_DATE, ustvarjeno = now();`;
     return NextResponse.json({ ok: true, shranjeno: true });
   } catch (e) {
     console.error("igra POST", e);

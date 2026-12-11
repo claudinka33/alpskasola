@@ -54,6 +54,19 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 .sec.wide{width:100%;min-height:50px;margin-top:10px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:none;font-weight:600;font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:0 12px;border-radius:999px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);font-size:14px;font-weight:600}.chips button.on{border-color:var(--o);background:rgba(255,107,26,.25)}.chips button:disabled{opacity:.4}
 .lb .dt{font-size:12px;opacity:.6;white-space:nowrap}
+.bibrow{display:flex;gap:10px;align-items:center;margin-top:10px}
+.bibrow input{width:170px;flex:none;text-align:center;font-weight:800;font-size:18px;text-transform:uppercase}
+.bibrow span{font-size:14px;opacity:.8}
+.podc{display:block;width:100%;height:clamp(240px,44vw,320px);margin-top:8px;border-radius:16px;background:radial-gradient(120% 90% at 50% 0%,#2a4f86,#0C2340 70%)}
+.pod{margin-top:6px!important;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;margin:16px 0 4px}
+.pod .pc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.pod .pn{font-weight:600;font-size:14px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .pv{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+.pod .pb{display:none}
+.pod .p1 .pb{height:96px;background:linear-gradient(#ffe27a,#f2c230)}.pod .p2 .pb{height:70px;background:linear-gradient(#f1f4f8,#c3ccd8)}.pod .p3 .pb{height:52px;background:linear-gradient(#f0b88a,#c98250)}
+.pod .me .pn{color:var(--o)}.pod .me .pb{box-shadow:0 0 0 3px var(--o)}
+.podt{font-weight:800;font-size:18px;text-align:center;margin-top:16px;color:#f2c230}
+.lb .pts{font-size:12px;opacity:.65}
 .foot{margin:12px 0 0;font-size:13px;opacity:.6;text-align:center}
 </style>
 <div id="menu" class="ov">
@@ -67,16 +80,19 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
    <button class="opt pic on" data-d="ski"><b>Smučanje</b><small>ALPI na smučeh</small><img src="img/alpi-ski.webp" alt=""></button>
    <button class="opt pic" data-d="board"><b>Bordanje</b><small>ALPI na deski</small><img src="img/alpi-board.webp" alt=""></button>
   </div>
-  <div class="lbl">2. Izberi progo</div>
+  <div class="lbl">2. Napis na dresu</div>
+  <div class="bibrow"><input id="bib" type="text" maxlength="12" autocomplete="off" placeholder="Priimek" aria-label="Napis na dresu"><span>Napiši svoj priimek. ALPI ga nosi na dresu spredaj in zadaj.</span></div>
+  <div class="lbl">3. Izberi progo</div>
   <div class="opts" id="modes">
    <button class="opt on" data-m="sl"><b>Slalom</b><small>Kratki zavoji, zbijaj količke</small></button>
    <button class="opt" data-m="gs"><b>Veleslalom</b><small>Daljši zavoji, vratca z zastavicami</small></button>
    <button class="opt" data-m="sg"><b>Super-G</b><small class="ds">Hitrost in široki zavoji</small></button>
    <button class="opt" data-m="dh"><b>Smuk</b><small class="ds">Najhitreje, z dvema skokoma</small></button>
+   <button class="opt" data-m="kombi"><b>Kombinacija</b><small class="ds">Slalom, takoj nato smuk. Šteje skupni čas.</small></button>
    <button class="opt" data-m="park"><b>Freestyle park</b><small>Skakalnice, drogovi, salte in obrati</small></button>
    <button class="opt" data-m="free"><b>Prosta vožnja</b><small>Poberi ALPI žetone</small></button>
   </div>
-  <div class="lbl">3. Tekmuj proti senci</div>
+  <div class="lbl">4. Tekmuj proti senci</div>
   <select id="ghostSel" aria-label="Izberi senco"><option value="">Brez sence</option></select>
   <p class="note" id="ghostNote">Senca je posnetek vožnje nekoga z lestvice. Med vožnjo vidiš, kje je hitrejši.</p>
   <div class="lbl">Upravljanje</div>
@@ -162,6 +178,7 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
    <img id="eImg" src="img/alpi-thumbs.webp" alt="ALPI">
   </div>
   <div class="best" id="eBest"></div>
+  <div id="podBox" hidden><div class="podt" id="podT"></div><canvas class="podc" id="podC" aria-label="Stopničke"></canvas><div class="pod" id="pod"></div></div>
   <div class="save" id="saveBox">
    <label for="nm">Vpiši ime in priimek za lestvico</label>
    <div class="srow"><input id="nm" maxlength="40" autocomplete="off" placeholder="npr. Nejc Novak"><button id="saveBtn">Shrani</button></div>
@@ -175,11 +192,19 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
  </div>
 </div>
 
+<div id="kmid" class="ov" hidden>
+ <div class="card">
+  <div class="ehead"><div><div class="lbl" style="margin-top:0">Kombinacija · 1. vožnja</div><h2>Slalom v cilju!</h2><div class="big" id="kT1">0:00.00</div></div><img src="img/alpi-thumbs.webp" alt="ALPI"></div>
+  <p class="sub" style="margin-top:10px">Zdaj sledi smuk. Na lestvico gre skupni čas slaloma in smuka.</p>
+  <div class="row"><button class="go" id="kGo">Na start smuka</button><button class="sec" id="kMenu">Meni</button></div>
+ </div>
+</div>
+
 <div id="lbov" class="ov" hidden>
  <div class="card">
   <div class="ehead"><div><div class="lbl" style="margin-top:0">ALPI Rogla Challenge</div><h2>Lestvica rezultatov</h2></div><img src="img/alpi-thumbs.webp" alt="ALPI"></div>
   <div class="lbl">Disciplina</div><div class="chips" id="lbD"><button data-d="ski">Smučanje</button><button data-d="board">Bordanje</button></div>
-  <div class="lbl">Proga</div><div class="chips" id="lbM"><button data-m="sl">Slalom</button><button data-m="gs">Veleslalom</button><button data-m="sg">Super-G</button><button data-m="dh">Smuk</button><button data-m="park">Freestyle park</button><button data-m="free">Prosta vožnja</button></div>
+  <div class="lbl">Proga</div><div class="chips" id="lbM"><button data-m="sl">Slalom</button><button data-m="gs">Veleslalom</button><button data-m="sg">Super-G</button><button data-m="dh">Smuk</button><button data-m="kombi">Kombinacija</button><button data-m="park">Freestyle park</button><button data-m="free">Prosta vožnja</button><button data-m="skupno">Skupni seštevek</button></div>
   <div class="lb" style="margin-top:14px"><ol id="lbAll"></ol><p class="note" id="lbAllNote"></p></div>
   <button class="go" id="lbBack">Nazaj v meni</button>
  </div>
@@ -204,7 +229,16 @@ const COURSES={
   rails:[[110,124,0],[250,264,-7],[250,264,7,1],[375,390,-6],[375,389,6,1],[480,494,0,1]]},
  free:{name:'Prosta vožnja',len:500,slope:0.31,net:30.6,gate:null,coins:true,ski:1.05}
 };
-let mode='sl',disc='ski',C=COURSES.sl,FIN=500;
+let mode='sl',disc='ski',C=COURSES.sl,FIN=500,kombiSel=false,KB=null;
+const KOMBI={name:'Kombinacija'};
+const WCP=[50,40,30,25,23,20,18,16,15,13,12,11,10,9,8,8,7,7,6,6,5,5,4,4,3,3,2,2,1,1];
+const LOOKS=[{id:'alpi',name:'ALPI',alpi:true,suit:'#FF6B1A',acc:'#0C2340',hel:'#0C2340',hel2:'#FF6B1A'}];
+const LOOK=LOOKS[0];
+const lastWord=n=>{const w=String(n||'').trim().split(/\s+/);return w[w.length-1]||''};
+const cleanBib=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,12);
+let BIB='';try{BIB=cleanBib(localStorage.getItem('alpi-dres')||lastWord(JSON.parse(localStorage.getItem('alpi-name')||'""')))}catch(e){}
+function lookOf(r){return{look:LOOK,bib:r.me?BIB:cleanBib(r.dres||lastWord(r.name))}}
+const hx=c=>parseInt(c.slice(1),16);
 for(const k in COURSES){COURSES[k].kick=COURSES[k].kick||[];COURSES[k].rails=COURSES[k].rails||[]}
 const JUMP_MARK=tex(512,160,(g,w,h)=>{g.fillStyle='#FF6B1A';g.fillRect(0,0,w,h);g.fillStyle='#0C2340';g.fillRect(0,h-26,w,26);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='800 78px Poppins, sans-serif';g.fillText('SKOK',w/2,62);g.font='600 22px Poppins, sans-serif';g.fillText('ALPSKA ŠOLA ROGLA',w/2,h-13)});
 const RACE=m=>!!COURSES[m].gate;
@@ -418,7 +452,7 @@ function buildGates(){
   if((C.jumps||[]).some(j=>s>j-40&&s<j+95)){s+=10;continue}
   const drift=C.mix&&Math.floor((s-45)/C.mix)%2===1?C.dr[0]*Math.sin((Math.floor((s-45)/C.mix)*C.mix+45)/140):C.dr[0]*Math.sin(s/(sl?70:140))+C.dr[1]*Math.sin(s/(sl?23:47));
   const straight=C.mix&&!sb&&Math.floor((s-45)/C.mix)%2===1;let off=straight?0.2+r()*0.6:offR[0]+r()*(offR[1]-offR[0]);if(sl&&i>3&&r()<0.14)off+=1+r();
-  const xt=clamp(drift+side*off,-lim,lim),xo=xt+side*W6,col=sb?'r':i%2?'b':'r',g={s,xt,xo,side,piv:[],hit:false,sb};
+  const xt=clamp(drift+side*off,-lim,lim),xo=xt+side*W6,col=sb||mode==='dh'?'r':i%2?'b':'r',g={s,xt,xo,side,piv:[],hit:false,sb};
   if(sb){const o=piv(xt,s);const st=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.036,0.5,8).translate(0,0.25,0),GM.r);st.castShadow=true;o.add(st);
    const tp=new THREE.Mesh(poleGeo,GM.r);tp.position.x=-side*1.3;tp.castShadow=true;o.add(tp);
    const tg=new THREE.BufferGeometry(),uS=side>0?1:0,uP=1-uS;tg.setAttribute('position',new THREE.Float32BufferAttribute([0,0.47,0,-side*1.3,1.62,0,-side*1.3,0.12,0],3));tg.setAttribute('uv',new THREE.Float32BufferAttribute([uS,0.5,uP,1,uP,0],2));tg.computeVertexNormals();
@@ -472,11 +506,11 @@ const GHOSTM=new THREE.MeshLambertMaterial({color:0x9fd4ff,emissive:0x2a5d8a,tra
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),_v=V(0,0,0);
 function bone(m,a,b,r){_v.subVectors(b,a);const l=_v.length();m.position.copy(a).addScaledVector(_v,0.5);m.quaternion.setFromUnitVectors(UP,_v.normalize());m.scale.set(r,l,r)}
 const LEG=0.36;
-function makeAlpi(ghost){
+function makeAlpi(ghost,look,bib){look=look||LOOKS[0];
  const M={ghost,pose:{hipH:0.62,hipZ:0.08,lean:-0.38,stance:0.13,plow:0,tuck:0,air:0,grab:0,bd:0}};
  const TM=(c,map)=>ghost?GHOSTM:new THREE.MeshToonMaterial({color:c,gradientMap:g3,map:map||null});
  const ol=(m,sx,sy,sz)=>{if(!ghost){const o=new THREE.Mesh(m.geometry,OUT);o.scale.set(sx,sy??sx,sz??sx);m.add(o)}return m};
- const O=0xFF6B1A,N=0x0C2340,mO=TM(O),mN=TM(N),mG=TM(0x24436a),mGr=TM(0x9aa1ab),mW=TM(0xffffff);
+ const O=hx(look.suit),N=hx(look.acc),mO=TM(O),mN=TM(N),mG=TM(0x24436a),mGr=TM(0x9aa1ab),mW=TM(0xffffff);
  const root=new THREE.Group();root.rotation.order='YXZ';scene.add(root);M.root=root;
  const cyl=new THREE.CylinderGeometry(1,1,1,12),sph=new THREE.SphereGeometry(1,18,12);
  const mk=(geo,mat,parent)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=!ghost;(parent||root).add(m);return m};
@@ -503,19 +537,25 @@ function makeAlpi(ghost){
  M.hip=ol(mk(sph,mO),1.08);M.hip.scale.set(0.19,0.13,0.15);
  const torso=new THREE.Group();torso.rotation.order='YXZ';root.add(torso);M.torso=torso;
  ol(mk(new THREE.CapsuleGeometry(0.19,0.16,6,14),mO,torso),1.07).position.y=0.24;
- const bandT=tex(512,64,(g,w,h)=>{g.fillStyle='#0C2340';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='800 40px Poppins, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ALPI',w/2,h/2+3);g.fillText('ALPI',0,h/2+3);g.fillText('ALPI',w,h/2+3)});
- mk(new THREE.CylinderGeometry(0.2,0.2,0.13,28,1,true),TM(0xffffff,bandT),torso).position.y=0.28;
+ const bandT=tex(512,128,(g,w,h)=>{g.fillStyle=look.suit;g.fillRect(0,0,w,h);
+  const T=((bib===undefined?BIB:bib)||'ALPI').toUpperCase();
+  for(const cx of[0,w/2,w]){g.fillStyle='#ffffff';g.fillRect(cx-96,4,192,h-8);g.fillStyle='#d7262e';g.fillRect(cx-96,4,192,14);g.fillStyle='#0C2340';g.textAlign='center';g.textBaseline='middle';
+   let fs=64;g.font='800 '+fs+'px Poppins, sans-serif';while(fs>22&&g.measureText(T).width>176){fs-=2;g.font='800 '+fs+'px Poppins, sans-serif'}g.fillText(T,cx,h/2+10)}});
+ mk(new THREE.CylinderGeometry(0.205,0.205,0.2,28,1,true),TM(0xffffff,bandT),torso).position.y=0.27;
  const head=new THREE.Group();head.position.y=0.66;head.scale.setScalar(1.4);torso.add(head);M.head=head;
- const faceT=tex(1024,512,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);const cx=768;g.fillStyle='#11141a';g.strokeStyle='#11141a';g.lineCap='round';
+ const faceT=tex(1024,512,(g,w,h)=>{g.fillStyle=look.alpi?'#ffffff':look.skin;g.fillRect(0,0,w,h);
+  if(look.freck){g.fillStyle='rgba(150,80,40,.55)';const fr=rng(9);for(let i=0;i<26;i++){const sx=fr()<.5?-1:1;g.beginPath();g.arc(768+sx*(60+fr()*50),300+fr()*30,4,0,7);g.fill()}}const cx=768;g.fillStyle='#11141a';g.strokeStyle='#11141a';g.lineCap='round';
   for(const sx of[-1,1]){g.beginPath();g.ellipse(cx+sx*50,268,13,20,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(cx+sx*50+4,260,5,0,7);g.fill();g.fillStyle='#11141a';
    g.lineWidth=6;g.beginPath();g.arc(cx+sx*52,250,22,Math.PI*1.2,Math.PI*1.8);g.stroke()}
   g.lineWidth=6;g.beginPath();g.arc(cx+4,302,9,Math.PI*0.6,Math.PI*1.9);g.stroke();
   g.lineWidth=7;g.beginPath();g.arc(cx,300,56,Math.PI*0.2,Math.PI*0.8);g.stroke();
   g.fillStyle='rgba(255,140,120,.35)';for(const sx of[-1,1]){g.beginPath();g.arc(cx+sx*86,310,16,0,7);g.fill()}});
  ol(mk(new THREE.SphereGeometry(0.2,32,20),TM(0xffffff,faceT),head),1.06);
- const helT=tex(512,256,(g,w,h)=>{g.fillStyle='#0C2340';g.fillRect(0,0,w,h);g.fillStyle='#FF6B1A';g.fillRect(384-30,0,60,h);g.fillRect(128-30,0,60,h);g.fillRect(0,h-38,w,38);g.fillStyle='#0C2340';g.fillRect(0,h-38,96,38);g.fillRect(160,h-38,192,38);g.fillRect(416,h-38,96,38)});
+ const helT=tex(512,256,(g,w,h)=>{g.fillStyle=look.hel;g.fillRect(0,0,w,h);g.fillStyle=look.hel2;g.fillRect(384-30,0,60,h);g.fillRect(128-30,0,60,h);g.fillRect(0,h-38,w,38);g.fillStyle=look.hel;g.fillRect(0,h-38,96,38);g.fillRect(160,h-38,192,38);g.fillRect(416,h-38,96,38)});
  const hel=ol(mk(new THREE.SphereGeometry(0.218,32,16,0,Math.PI*2,0,Math.PI*0.5),TM(0xffffff,helT),head),1.06);hel.rotation.x=0.32;
  for(const sx of[-1,1]){const e=ol(mk(sph,mN,head),1.12);e.scale.set(0.05,0.085,0.075);e.position.set(sx*0.195,-0.03,0.02)}
+ if(look.hair&&!ghost){const mH=TM(hx(look.hair));const pt=ol(mk(new THREE.CapsuleGeometry(0.055,0.16,4,10),mH,head),1.1);pt.position.set(0,-0.06,0.2);pt.rotation.x=0.5;
+  const tie=mk(new THREE.TorusGeometry(0.05,0.015,6,14),TM(hx(look.hel2)),head);tie.position.set(0,0.03,0.19);tie.rotation.x=1.2}
  const gogT=tex(512,128,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle='#0C2340';
   const lens=x0=>{g.beginPath();if(g.roundRect)g.roundRect(x0,18,200,88,28);else g.rect(x0,18,200,88);g.fill()};lens(40);lens(272);
   g.fillStyle='#ffffff';for(const x of[70,160,302,392]){g.beginPath();g.moveTo(x,106);g.lineTo(x+28,106);g.lineTo(x+78,18);g.lineTo(x+50,18);g.fill()}
@@ -606,7 +646,7 @@ const Store={db:null,api:false,ready:false,get shared(){return this.api||!!this.
  async init(){try{const r=await fetch('/api/igra?ping=1',{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.ok){this.api=true;this.ready=true;return}}}catch(e){}
   try{for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
   if(window.claude&&window.claude.use){const d=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),8000))]);if(d)this.db=d}}catch(e){}this.ready=true},
- key(){return disc+'_'+mode},
+ key(){return disc+'_'+(kombiSel?'kombi':mode)},
  slug(n){return n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'x'},
  lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
  lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
@@ -627,10 +667,10 @@ async list(k){
   return this.lsGet('alpi-gh',{})[id]||null}
 };
 const isPark=()=>!!C.park;
-function sortLB(rows,m=mode){return rows.filter(r=>typeof r.val==='number'&&typeof r.name==='string').sort((a,b)=>COURSES[m].park?b.val-a.val:a.val-b.val)}
-const fmtVal=(r,m=mode)=>COURSES[m].park?Math.round(r.val)+' točk':m==='free'?(r.coins??0)+' žet. · '+fmt(r.t??r.val):fmt(r.val);
+function sortLB(rows,m=mode){const pk=!!(COURSES[m]||{}).park;return rows.filter(r=>typeof r.val==='number'&&typeof r.name==='string').sort((a,b)=>pk?b.val-a.val:a.val-b.val)}
+const fmtVal=(r,m=mode)=>(COURSES[m]||{}).park?Math.round(r.val)+' točk':m==='free'?(r.coins??0)+' žet. · '+fmt(r.t??r.val):fmt(r.val);
 async function refreshGhostSel(){
- const sel=$('ghostSel'),cur=sel.value;sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='Brez sence';sel.append(o0);
+ const sel=$('ghostSel'),cur=sel.value;sel.hidden=kombiSel;if(kombiSel){sel.value='';$('ghostNote').textContent='V kombinaciji voziš brez sence: najprej slalom, nato smuk.';return}sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='Brez sence';sel.append(o0);
  const rows=sortLB(await Store.list(Store.key())).slice(0,30);
  rows.forEach((r,i)=>{const o=document.createElement('option');o.value=r.id;o.textContent=(i+1)+'. '+r.name+' · '+fmtVal(r);sel.append(o)});
  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
@@ -741,7 +781,11 @@ function land(hN){
 let shake=0,trackAcc=0,carveQ=1,endShown=false,recAcc=0;
 function resetSkier(){P={x:0,s:-3,y:hAt(0,-3),vy:0,air:false,airT:0,ax:0,as:0,phi:0,psi:0,v:0,lat:0,skid:0,beta:0,pitch:-0.05,fin:false,spin:0,flip:0,grabT:0,crash:0,grind:null,grindT:0}}
 function restart(){
- resetSkier();run={t:0,timing:false,maxV:0,carveT:0,moveT:0,plowT:0,tuckT:0,miss:0,late:0,next:0,coins:0,dsq:false,finT:0,knocks:0,jump:0,score:0,tricks:0,crashes:0,grabs:0,best:0,flips:0,rails:0,rec:[]};
+ if(kombiSel){if(!KB||KB.leg!==1||mode!=='sl'){KB={leg:1};mode='sl';ensureBuilt()}KB={leg:1};G=null}
+ restartLeg();if(kombiSel)flash('Kombinacija · 1. vožnja: slalom','good')}
+function ensureBuilt(){if(built!==disc+mode){built=disc+mode;buildWorld()}}
+function restartLeg(){
+ podStop();$('kmid').hidden=true;resetSkier();run={t:0,timing:false,maxV:0,carveT:0,moveT:0,plowT:0,tuckT:0,miss:0,late:0,next:0,coins:0,dsq:false,finT:0,knocks:0,jump:0,score:0,tricks:0,crashes:0,grabs:0,best:0,flips:0,rails:0,rec:[]};
  recAcc=0;
  coins.forEach(c=>{c.got=false;c.m.visible=true});
  gates.forEach(g=>{g.hit=false;g.piv.forEach(p=>{const u=p.userData;u.ax=u.az=u.vx=u.vz=0;p.rotation.set(0,0,0)})});
@@ -838,6 +882,7 @@ function hudTick(dt){hudAcc+=dt;if(hudAcc<0.05)return;hudAcc=0;
  if(P.v>3&&!P.air)carveQ+=((1-P.skid)-carveQ)*0.25;const q=$('cq');q.style.width=Math.round(carveQ*100)+'%';q.style.background=carveQ>0.7?'#80CC28':carveQ>0.4?'#f2c230':'#FF6B1A';
  $('cl').textContent=P.crash>0?'Padec':P.grind?'Drog':P.air?(C.park&&(Math.abs(P.spin)>0.5||Math.abs(P.flip)>0.5)?(Math.abs(P.flip)>0.5?'Salto ':'')+(Math.abs(P.spin)>0.5?Math.round(Math.abs(P.spin)*180/Math.PI)+'°':''):'V zraku'):inp.plow?(disc==='board'?'Zaviranje':'Plug'):inp.tuck?(disc==='board'?'Počep':'Smuk'):carveQ>0.7?'Carving':'Oddrsavanje';
  const gd=$('gd');
+ if(KB&&KB.leg===2&&state!=='menu'){gd.hidden=false;gd.textContent='Skupaj '+fmt(KB.t1+run.t);gd.className='sm gd';return}
  if(G&&run.timing&&C.gate){const gt=ghostTimeAtS(P.s);if(gt!=null){const d=run.t-gt;gd.hidden=false;gd.textContent=G.name+' '+(d>=0?'+':'−')+Math.abs(d).toFixed(2);gd.className='sm gd '+(d>=0?'plus':'minus')}}
  else if(G&&state!=='menu'){gd.hidden=false;gd.textContent='Senca: '+G.name;gd.className='sm gd'}}
 function audioTick(){if(!AC||!wind)return;const t=AC.currentTime,on=state==='run'||state==='finish'?1:0;
@@ -846,18 +891,20 @@ function audioTick(){if(!AC||!wind)return;const t=AC.currentTime,on=state==='run
 
 /* konec vožnje, lestvica */
 let lastRun=null;
-function resultVal(){return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
+function resultVal(){if(KB&&KB.leg===2)return KB.t1+run.t;return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
 function showEnd(){
+ if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
+ const kb=KB&&kombiSel,kv=kb&&KB.leg===2;
  const carve=run.moveT>0?Math.round(run.carveT/run.moveT*100):0,race=!!C.gate,sl=C.gate==='sl',bd=disc==='board';
- $('eMode').textContent=(bd?'Bordanje · ':'Smučanje · ')+C.name+' · Rogla';
+ $('eMode').textContent=(bd?'Bordanje · ':'Smučanje · ')+(kb?'Kombinacija'+(kv?'':' · slalom'):C.name)+' · Rogla';
  $('eTitle').textContent=run.dsq?'Diskvalifikacija':'Cilj!';
- $('eTime').textContent=run.dsq?'DSQ':C.park?run.score+' točk':fmt(run.t);
- const val=resultVal(),key='alpi-best-'+disc+'-'+mode;let best=null,rec=false;try{best=parseFloat(localStorage.getItem(key))}catch(e){}if(!isFinite(best))best=null;
+ $('eTime').textContent=run.dsq?'DSQ':C.park?run.score+' točk':fmt(kv?KB.t1+run.t:run.t);
+ const val=resultVal(),key='alpi-best-'+disc+'-'+(kb?'kombi':mode);let best=null,rec=false;try{best=parseFloat(localStorage.getItem(key))}catch(e){}if(!isFinite(best))best=null;
  const better=b=>C.park?val>b:val<b;let bt='';
  if(!run.dsq){if(best==null||better(best)){try{localStorage.setItem(key,val)}catch(e){}rec=best!=null;bt=best!=null?'Nov osebni rekord!':'Tvoj prvi rezultat na tej progi.'}else bt='Osebni rekord: '+(C.park?Math.round(best)+' točk':mode==='free'?'':fmt(best))}
  $('eBest').textContent=bt;
  $('eImg').src='img/alpi-'+(run.dsq?'point':rec?'jump':bd?'board':'thumbs')+'.webp';
- const rows=[['Najvišja hitrost',Math.round(run.maxV*3.6)+' km/h']];
+ const rows=kv&&!run.dsq?[['Slalom',fmt(KB.t1)],['Smuk',fmt(run.t)]]:[];rows.push(['Najvišja hitrost',Math.round((kv?Math.max(run.maxV,KB.st1.maxV):run.maxV)*3.6)+' km/h']);
  if(!C.park)rows.push(['Carving',carve+' %']);
  if(race)rows.push(['Zgrešena vratca',run.miss+' od '+gates.length],['Zbiti količki',String(run.knocks)]);
  if(C.coins)rows.push(['ALPI žetoni',run.coins+' od '+coins.length]);
@@ -879,13 +926,13 @@ function showEnd(){
  if(!C.park&&carve>=55&&run.tuckT<3)tips.push('Na bolj ravnih delih pojdi v '+(bd?'nizek počep':'smuk')+' (W, ↑ ali prst naprej): manj zračnega upora, več hitrosti.');
  if(!tips.length)tips.push('Lepa vožnja! Zdaj poskusi isto progo še hitreje in premagaj senco najboljšega.');
  const ul=$('eTips');ul.innerHTML='';tips.slice(0,2).forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});
- lastRun=run.dsq?null:{val,t:run.t,coins:run.coins,rec:run.rec.slice()};
+ lastRun=run.dsq?null:{val,t:kv?val:run.t,coins:run.coins,rec:kb?null:run.rec.slice()};
  $('saveBox').hidden=!lastRun;$('saveMsg').textContent='';$('saveBtn').disabled=false;
  const nm=Store.lsGet('alpi-name','');if(nm)$('nm').value=nm;
- $('end').hidden=false;$('hint').hidden=true;showPad(false);renderLB('');
+ $('end').hidden=false;$('hint').hidden=true;showPad(false);renderLB('');renderPodium();
 }
 async function renderLB(meId){
- $('lbName').textContent=(disc==='board'?'bordanje, ':'smučanje, ')+C.name.toLowerCase();
+ $('lbName').textContent=(disc==='board'?'bordanje, ':'smučanje, ')+(kombiSel?'kombinacija':C.name.toLowerCase());
  const ol=$('lb');ol.innerHTML='';const rows=sortLB(await Store.list(Store.key()));
  $('lbNote').textContent=(rows.length?'':'Še ni rezultatov. Bodi prvi! ')+(Store.shared?'Lestvica je skupna vsem igralcem na alpskasola.com, zato vsi vidijo ime in priimek.':'Lestvica je shranjena v tej napravi.');
  rows.slice(0,10).forEach((r,i)=>{const li=document.createElement('li');if(r.id===meId)li.className='me';
@@ -894,39 +941,98 @@ async function renderLB(meId){
   const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r);
   const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
   b.onclick=async()=>{b.disabled=true;await loadGhost(r.id);$('ghostSel').value=r.id;restart()};
-  li.append(rk,nm,vl,b);ol.append(li)});
+  li.append(rk,nm,vl);if(!kombiSel)li.append(b);ol.append(li)});
 }
 $('saveBtn').onclick=async()=>{
  const name=$('nm').value.replace(/\s+/g,' ').trim();
  if(name.length<3||!name.includes(' ')){$('saveMsg').textContent='Vpiši ime in priimek, npr. Nejc Novak.';return}
- if(!lastRun)return;$('saveBtn').disabled=true;$('saveMsg').textContent='Shranjujem…';Store.lsSet('alpi-name',name);
+ if(!lastRun)return;$('saveBtn').disabled=true;$('saveMsg').textContent='Shranjujem…';Store.lsSet('alpi-name',name);if(!BIB){BIB=cleanBib(lastWord(name));$('bib').value=BIB;try{localStorage.setItem('alpi-dres',BIB)}catch(e){}rebuildSkier()}
  const k=Store.key(),id=k+'_'+Store.slug(name),rows=await Store.list(k),old=rows.find(r=>r.id===id);
  const better=!old||(C.park?lastRun.val>old.val:lastRun.val<old.val);
  if(!better){$('saveMsg').textContent='Tvoj prejšnji rezultat ('+fmtVal(old)+') je boljši, zato ostane na lestvici.';renderLB(id);return}
- const res=await Store.save({id,k,name,val:lastRun.val,t:lastRun.t,coins:lastRun.coins,disc,mode,date:new Date().toISOString().slice(0,10)},{st:8,g:lastRun.rec});
- $('saveMsg').textContent=res==='fail'?'Rezultata ni bilo mogoče shraniti.':'Shranjeno! Zdaj te lahko drugi izzovejo s tvojo senco.';
- renderLB(id);refreshGhostSel();
+ const res=await Store.save({id,k,name,val:lastRun.val,t:lastRun.t,coins:lastRun.coins,disc,mode:kombiSel?'kombi':mode,dres:BIB||cleanBib(lastWord(name)),date:new Date().toISOString().slice(0,10)},lastRun.rec?{st:8,g:lastRun.rec}:null);
+ $('saveMsg').textContent=res==='fail'?'Rezultata ni bilo mogoče shraniti.':kombiSel?'Shranjeno! Tvoj skupni čas je na lestvici kombinacije.':'Shranjeno! Zdaj te lahko drugi izzovejo s tvojo senco.';
+ renderLB(id);refreshGhostSel();renderPodium();
 };
-function openMenu(){showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
+function openMenu(){podStop();$('kmid').hidden=true;KB=null;showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
 
 /* meni */
-document.querySelectorAll('#modes .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x===b));mode=b.dataset.m;$('ghostSel').value='';refreshGhostSel()});
-function syncModes(){const bd=disc==='board';for(const m of['sg','dh']){const b=document.querySelector('#modes [data-m='+m+']');b.disabled=bd;b.querySelector('small').textContent=bd?'Samo smučanje':m==='sg'?'Hitrost in široki zavoji':'Najhitreje, z dvema skokoma'}
- if(bd&&(mode==='sg'||mode==='dh')){mode='gs';document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m==='gs'))}}
+document.querySelectorAll('#modes .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x===b));kombiSel=b.dataset.m==='kombi';mode=kombiSel?'sl':b.dataset.m;$('ghostSel').value='';refreshGhostSel()});
+function syncModes(){const bd=disc==='board';for(const m of['sg','dh','kombi']){const b=document.querySelector('#modes [data-m='+m+']');b.disabled=bd;b.querySelector('small').textContent=bd?'Samo smučanje':m==='sg'?'Hitrost in široki zavoji':m==='kombi'?'Slalom, takoj nato smuk. Šteje skupni čas.':'Najhitreje, z dvema skokoma'}
+ if(bd&&(mode==='sg'||mode==='dh'||kombiSel)){mode='gs';kombiSel=false;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m==='gs'))}}
 document.querySelectorAll('#disc .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x===b));disc=b.dataset.d;syncModes();$('ghostSel').value='';refreshGhostSel();dressFor(SK)});
 let built='';
 $('play').onclick=async()=>{audioInit();if(AC&&AC.state==='suspended')AC.resume();
- $('play').disabled=true;
+ $('play').disabled=true;if(kombiSel){mode='sl';KB={leg:1}}
  if(built!==disc+mode){$('play').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));built=disc+mode;buildWorld()}
- await loadGhost($('ghostSel').value);
+ await loadGhost(kombiSel?'':$('ghostSel').value);
  $('menu').hidden=true;$('play').textContent='Na start';$('play').disabled=false;restart()};
-$('again').onclick=()=>restart();$('rs').onclick=()=>{if(state!=='menu')restart()};$('toMenu').onclick=()=>openMenu();$('mn').onclick=()=>openMenu();
+$('again').onclick=()=>restart();
+$('kGo').onclick=async()=>{$('kGo').disabled=true;$('kGo').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));KB.leg=2;mode='dh';ensureBuilt();
+ $('kGo').disabled=false;$('kGo').textContent='Na start smuka';restartLeg();flash('Kombinacija · 2. vožnja: smuk','good')};
+$('kMenu').onclick=()=>openMenu();
+function rebuildSkier(){if(SK){scene.remove(SK.root)}SK=makeAlpi(false,LOOK,BIB);dressFor(SK)}
+$('bib').value=BIB;$('bib').oninput=()=>{BIB=cleanBib($('bib').value);try{localStorage.setItem('alpi-dres',BIB)}catch(e){}clearTimeout(rebuildSkier.t);rebuildSkier.t=setTimeout(rebuildSkier,250)};
+
+/* stopničke */
+async function renderPodium(){const box=$('podBox');box.hidden=true;podStop();if(!lastRun)return;
+ const k=Store.key(),pk=!!C.park&&!kombiSel,nm=Store.lsGet('alpi-name',''),myId=nm?k+'_'+Store.slug(nm):'';
+ let rows=sortLB(await Store.list(k),kombiSel?'kombi':mode);const old=rows.find(r=>r.id===myId),better=v=>!old||old.val===v||(pk?v>old.val:v<old.val);
+ if(!better(lastRun.val))return;rows=rows.filter(r=>r.id!==myId);rows.push({id:'__me',name:nm||'Ti',val:lastRun.val,t:lastRun.t,coins:lastRun.coins,me:true});
+ rows.sort((a,b)=>pk?b.val-a.val:a.val-b.val);const rank=rows.findIndex(r=>r.me)+1;if(rank<1||rank>3)return;
+ $('podT').textContent=rank===1?'Zmaga! Si na najvišji stopnički.':rank+'. mesto, na stopničkah si!';
+ const pod=$('pod');pod.innerHTML='';[1,0,2].forEach(i=>{const r=rows[i],c=document.createElement('div');c.className='pc p'+(i+1)+(r&&r.me?' me':'');
+  const n=document.createElement('div');n.className='pn';n.textContent=r?r.name:'–';const v=document.createElement('div');v.className='pv';v.textContent=r?fmtVal(r,kombiSel?'kombi':mode):'';
+  const b=document.createElement('div');b.className='pb';b.textContent=i+1;c.append(n,v,b);pod.append(c)});
+ box.hidden=false;podium3D([rows[0],rows[1],rows[2]]);blip(784,0.15,'sine',0.2);setTimeout(()=>blip(1047,0.3,'sine',0.2),170)}
+
+/* stopničke: pravi ALPI s priimkom na prsih */
+const POD_IMG={1:{src:'img/alpi-jump.webp',r:[140,207,78,36],c:'#0a244b',rot:-0.06},2:{src:'img/alpi-thumbs.webp',r:[106,203,86,34],c:'#0e254d',rot:-0.05},3:{src:'img/alpi-wave.webp',r:[107,208,79,40],c:'#0d224d',rot:-0.08}};
+const podImgs={};function podImg(k){if(!podImgs[k]){const im=new Image();im.src=POD_IMG[k].src;podImgs[k]=im}return podImgs[k]}
+function podFigure(k,name){const P=POD_IMG[k],im=podImg(k);if(!im.complete||!im.naturalWidth)return null;
+ const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
+ const [x,y,w,h]=P.r,T=(name||'ALPI').toUpperCase();g.fillStyle=P.c;g.fillRect(x,y,w,h);
+ g.save();g.translate(x+w/2,y+h/2);g.rotate(P.rot);g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
+ let fs=30;g.font='italic 800 '+fs+'px Poppins, sans-serif';while(fs>9&&g.measureText(T).width>w-8){fs--;g.font='italic 800 '+fs+'px Poppins, sans-serif'}g.fillText(T,0,1);g.restore();return c}
+let PD={on:false,t:0,fig:[]};
+function podium3D(top){const cv=$('podC');PD.on=false;PD.top=top;PD.fig=[];PD.t=0;
+ const ready=()=>[1,2,3].every(k=>podImg(k).complete);
+ const start=()=>{PD.fig=top.map((r,i)=>r?podFigure(i+1,lookOf(r).bib):null);PD.on=true;loop()};
+ const loop=()=>{if(!PD.on)return;requestAnimationFrame(loop);PD.t+=1/60;
+  const dpr=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const bw=Math.min(W*0.3,170),gap=6,cx=W/2,X=[cx,cx-bw-gap,cx+bw+gap],BH=[H*0.25,H*0.18,H*0.13],COL=[['#ffe27a','#f2c230'],['#f1f4f8','#c3ccd8'],['#f0b88a','#c98250']];
+  for(const i of[1,2,0]){const x=X[i]-bw/2,y=H-BH[i],gr=g.createLinearGradient(0,y,0,H);gr.addColorStop(0,COL[i][0]);gr.addColorStop(1,COL[i][1]);g.fillStyle=gr;
+   g.beginPath();if(g.roundRect)g.roundRect(x,y,bw,BH[i]+10,[10,10,0,0]);else g.rect(x,y,bw,BH[i]+10);g.fill();
+   g.fillStyle='#0C2340';g.font='800 '+Math.round(Math.min(BH[i]*0.7,40))+'px Poppins, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),X[i],y+BH[i]/2+2);
+   const f=PD.fig[i];if(!f)continue;const fh=Math.min(H*0.66,(H-BH[i])*0.95),fw=fh*f.width/f.height;
+   const hop=i===0?Math.abs(Math.sin(PD.t*3.2))*H*0.05:Math.sin(PD.t*2+i)*1.5;
+   g.save();g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(X[i],y+2,fw*0.38*(i===0?1-hop/(H*0.12):1),5,0,0,7);g.fill();g.restore();
+   g.drawImage(f,X[i]-fw/2,y-fh-hop+fh*0.02,fw,fh)}};
+ if(ready())start();else Promise.all([1,2,3].map(k=>new Promise(r=>{const im=podImg(k);if(im.complete)r();else{im.onload=r;im.onerror=r}}))).then(()=>{if(PD.top===top)start()})}
+function podStop(){PD.on=false}
+
+/* skupni seštevek */
+const OVR={ski:['sl','gs','sg','dh','kombi','park'],board:['sl','gs','park']};
+const SHORT={sl:'SL',gs:'VSL',sg:'SG',dh:'SMUK',kombi:'KOMB',park:'PARK'};
+async function overall(d){const tot={};
+ const lists=await Promise.all(OVR[d].map(m=>Store.list(d+'_'+m).then(r=>[m,sortLB(r,m)])));
+ for(const [m,rows] of lists){const seen=new Set();let i=0;for(const r of rows){const id=Store.slug(r.name);if(seen.has(id))continue;seen.add(id);const p=WCP[i++]||0;if(!p)break;
+  const o=tot[id]||(tot[id]={name:r.name,pts:0,parts:[]});o.pts+=p;o.parts.push(SHORT[m]+' '+p)}}
+ return Object.values(tot).sort((a,b)=>b.pts-a.pts)}$('rs').onclick=()=>{if(state!=='menu')restart()};$('toMenu').onclick=()=>openMenu();$('mn').onclick=()=>openMenu();
 
 /* lestvica rezultatov */
 let lbD='ski',lbM='sl';
 function lbChips(){document.querySelectorAll('#lbD button').forEach(b=>b.classList.toggle('on',b.dataset.d===lbD));
- document.querySelectorAll('#lbM button').forEach(b=>{const m=b.dataset.m;b.disabled=lbD==='board'&&(m==='sg'||m==='dh');b.classList.toggle('on',m===lbM)})}
+ document.querySelectorAll('#lbM button').forEach(b=>{const m=b.dataset.m;b.disabled=lbD==='board'&&(m==='sg'||m==='dh'||m==='kombi');b.classList.toggle('on',m===lbM)})}
 async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAllNote').textContent='Nalagam…';
+ if(lbM==='skupno'){const d=lbD,rows=await overall(d);if(lbM!=='skupno'||lbD!==d)return;ol.innerHTML='';let prev=null,rk=0;
+  rows.slice(0,30).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto';
+   const a=document.createElement('span');a.className='rk';a.textContent=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
+   const pp=document.createElement('div');pp.className='pts';pp.textContent=r.parts.join(' · ');nm.append(pp);
+   const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
+  $('lbAllNote').textContent=rows.length?'Točke kot v svetovnem pokalu: 1. mesto 50, 2. mesto 40, 3. mesto 30, nato 25, 23, 20 … do 30. mesta. Štejejo vse discipline'+(d==='ski'?', tudi kombinacija in park.':' (slalom, veleslalom, park).'):'Še ni rezultatov.';return}
  const k=lbD+'_'+lbM,rows=sortLB(await Store.list(k),lbM);if(lbD+'_'+lbM!==k)return;ol.innerHTML='';
  rows.slice(0,30).forEach((r,i)=>{const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto auto';
   const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;
@@ -935,11 +1041,11 @@ async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAl
   const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
   b.onclick=async()=>{b.disabled=true;disc=lbD;mode=lbM;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x.dataset.d===disc));syncModes();
    document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m===mode));dressFor(SK);await refreshGhostSel();$('ghostSel').value=r.id;$('lbov').hidden=true;$('menu').hidden=false;$('play').click()};
-  li.append(rk,nm,vl,b);ol.append(li)});
+  li.append(rk,nm,vl);if(lbM!=='kombi')li.append(b);ol.append(li)});
  $('lbAllNote').textContent=(rows.length?'':'Na tej progi še ni rezultatov. ')+(Store.shared?'Lestvica je skupna vsem igralcem na alpskasola.com.':'Lestvica je shranjena v tej napravi.')}
-$('lbBtn').onclick=()=>{lbD=disc;lbM=mode;$('menu').hidden=true;$('lbov').hidden=false;renderAll()};
+$('lbBtn').onclick=()=>{lbD=disc;lbM=kombiSel?'kombi':mode;$('menu').hidden=true;$('lbov').hidden=false;renderAll()};
 $('lbBack').onclick=()=>{$('lbov').hidden=true;$('menu').hidden=false};
-document.querySelectorAll('#lbD button').forEach(b=>b.onclick=()=>{lbD=b.dataset.d;if(lbD==='board'&&(lbM==='sg'||lbM==='dh'))lbM='gs';renderAll()});
+document.querySelectorAll('#lbD button').forEach(b=>b.onclick=()=>{lbD=b.dataset.d;if(lbD==='board'&&(lbM==='sg'||lbM==='dh'||lbM==='kombi'))lbM='gs';renderAll()});
 document.querySelectorAll('#lbM button').forEach(b=>b.onclick=()=>{if(b.disabled)return;lbM=b.dataset.m;renderAll()});
 
 /* zanka */
@@ -953,7 +1059,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
 
 async function init(){
  try{await Promise.race([document.fonts.load('800 40px Poppins'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
- buildWorld();built=disc+mode;SK=makeAlpi(false);ghostM=makeAlpi(true);ghostM.root.visible=false;dressFor(SK);
+ buildWorld();built=disc+mode;SK=makeAlpi(false,LOOK,BIB);ghostM=makeAlpi(true);ghostM.root.visible=false;dressFor(SK);
  resetSkier();run={t:0,next:0,rec:[]};clearTracks();
  $('play').disabled=false;$('play').textContent='Na start';
  requestAnimationFrame(frame);
