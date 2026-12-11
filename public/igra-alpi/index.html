@@ -231,6 +231,7 @@ const COURSES={
 };
 let mode='sl',disc='ski',C=COURSES.sl,FIN=500,kombiSel=false,KB=null;
 const KOMBI={name:'Kombinacija'};
+function ev(e,o){try{if(!/alpskasola\.com$|localhost$|vercel\.app$/.test(location.hostname))return;const t=JSON.stringify(Object.assign({e},o||{}));navigator.sendBeacon?navigator.sendBeacon('/api/obisk',new Blob([t],{type:'text/plain'})):fetch('/api/obisk',{method:'POST',body:t,keepalive:true})}catch(_){}}
 const WCP=[50,40,30,25,23,20,18,16,15,13,12,11,10,9,8,8,7,7,6,6,5,5,4,4,3,3,2,2,1,1];
 const LOOKS=[{id:'alpi',name:'ALPI',alpi:true,suit:'#FF6B1A',acc:'#0C2340',hel:'#0C2340',hel2:'#FF6B1A'}];
 const LOOK=LOOKS[0];
@@ -930,6 +931,7 @@ function showEnd(){
  $('saveBox').hidden=!lastRun;$('saveMsg').textContent='';$('saveBtn').disabled=false;
  const nm=Store.lsGet('alpi-name','');if(nm)$('nm').value=nm;
  $('end').hidden=false;$('hint').hidden=true;showPad(false);renderLB('');renderPodium();
+ if(!run.dsq)ev('cilj',{d:disc,m:kb?'kombi':mode,v:val});
 }
 async function renderLB(meId){
  $('lbName').textContent=(disc==='board'?'bordanje, ':'smučanje, ')+(kombiSel?'kombinacija':C.name.toLowerCase());
@@ -953,6 +955,7 @@ $('saveBtn').onclick=async()=>{
  const res=await Store.save({id,k,name,val:lastRun.val,t:lastRun.t,coins:lastRun.coins,disc,mode:kombiSel?'kombi':mode,dres:BIB||cleanBib(lastWord(name)),date:new Date().toISOString().slice(0,10)},lastRun.rec?{st:8,g:lastRun.rec}:null);
  $('saveMsg').textContent=res==='fail'?'Rezultata ni bilo mogoče shraniti.':kombiSel?'Shranjeno! Tvoj skupni čas je na lestvici kombinacije.':'Shranjeno! Zdaj te lahko drugi izzovejo s tvojo senco.';
  renderLB(id);refreshGhostSel();renderPodium();
+ if(res!=='fail')ev('shranil',{d:disc,m:kombiSel?'kombi':mode,v:lastRun.val});
 };
 function openMenu(){podStop();$('kmid').hidden=true;KB=null;showPad(false);for(const k in keys)keys[k]=false;state='menu';$('menu').hidden=false;$('end').hidden=true;$('hud').hidden=true;$('hint').hidden=true;resetSkier();refreshGhostSel()}
 
@@ -962,7 +965,7 @@ function syncModes(){const bd=disc==='board';for(const m of['sg','dh','kombi']){
  if(bd&&(mode==='sg'||mode==='dh'||kombiSel)){mode='gs';kombiSel=false;document.querySelectorAll('#modes .opt').forEach(x=>x.classList.toggle('on',x.dataset.m==='gs'))}}
 document.querySelectorAll('#disc .opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;document.querySelectorAll('#disc .opt').forEach(x=>x.classList.toggle('on',x===b));disc=b.dataset.d;syncModes();$('ghostSel').value='';refreshGhostSel();dressFor(SK)});
 let built='';
-$('play').onclick=async()=>{audioInit();if(AC&&AC.state==='suspended')AC.resume();
+$('play').onclick=async()=>{ev('zacel',{d:disc,m:kombiSel?'kombi':mode});audioInit();if(AC&&AC.state==='suspended')AC.resume();
  $('play').disabled=true;if(kombiSel){mode='sl';KB={leg:1}}
  if(built!==disc+mode){$('play').textContent='Gradim progo…';await new Promise(r=>setTimeout(r,30));built=disc+mode;buildWorld()}
  await loadGhost(kombiSel?'':$('ghostSel').value);
@@ -1066,6 +1069,7 @@ async function init(){
  await Store.init();refreshGhostSel();
 }
 init();
+ev('odprl');
 }
 </script>
 </body>

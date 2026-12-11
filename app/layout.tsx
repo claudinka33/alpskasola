@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
+import Sledilnik from "@/components/Sledilnik";
 
 const poppins = Poppins({
   subsets: ["latin", "latin-ext"],
@@ -24,7 +25,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="sl" className={poppins.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Sledilnik />
+      </body>
     </html>
   );
 }

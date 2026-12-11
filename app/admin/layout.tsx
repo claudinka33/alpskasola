@@ -84,6 +84,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ...[
           { kljuc: "cenik", href: "/admin/cenik", label: "Cenik" },
           { kljuc: "galerija", href: "/admin/galerija", label: "Galerija in videi" },
+          { kljuc: "statistika", href: "/admin/statistika", label: "Statistika" },
         ].filter((p) => vidi(p.kljuc)),
       ],
     },

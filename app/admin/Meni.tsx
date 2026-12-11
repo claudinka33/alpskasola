@@ -24,6 +24,7 @@ import {
   X,
   Mountain,
   Images,
+  BarChart3,
 } from "lucide-react";
 
 const IKONE: Record<string, any> = {
@@ -41,6 +42,7 @@ const IKONE: Record<string, any> = {
   termini: CalendarDays,
   cenik: Tag,
   galerija: Images,
+  statistika: BarChart3,
   programi: Settings,
   admini: Users,
 };
