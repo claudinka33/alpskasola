@@ -1125,8 +1125,7 @@ async function renderLB(meId){
   if(!r.me&&!r.nov){const b=document.createElement('button');b.textContent='Senca';b.setAttribute('aria-label','Vozi proti senci: '+r.name);
    b.onclick=async()=>{b.disabled=true;await loadGhost(r.id);$('ghostSel').value=r.id;restart()};li.append(b)}
   ol.append(li)};
- rows.slice(0,10).forEach(row);
- if(rank>10){const gap=document.createElement('li');gap.className='gap';gap.textContent='…';ol.append(gap);row(rows[rank-1],rank-1)}
+ rows.forEach(row);
  /* stopničke: vedno prvi trije */
  const box=$('podBox');podStop();if(!rows.length){box.hidden=true;return}
  $('podT').textContent=rank===1?'Zmaga! Si na najvišji stopnički.':rank===2||rank===3?rank+'. mesto, na stopničkah si!':rank?'Tvoje mesto: '+rank+'.':'Najboljši trije';
