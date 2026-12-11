@@ -1063,7 +1063,7 @@ function audioTick(){if(!AC||!wind)return;const t=AC.currentTime,on=state==='run
 let lastRun=null;
 function resultVal(){if(KB&&KB.leg===2)return KB.t1+run.t;return C.park?run.score:mode==='free'?(coins.length-run.coins)*1000+run.t:run.t}
 function showEnd(){
- try{localStorage.setItem('alpi-zadnja',JSON.stringify({t:run.t,dsq:run.dsq,disc,mode,kombi:kombiSel,st:8,rec:run.rec,gates:gates.map(g=>({s:g.s,xt:g.xt,xo:g.xo}))}))}catch(e){}
+ try{localStorage.setItem(KB&&KB.leg===1?'alpi-zadnja-kombi-sl':'alpi-zadnja',JSON.stringify({t:run.t,dsq:run.dsq,disc,mode,kombi:kombiSel,st:8,rec:run.rec,gates:gates.map(g=>({s:g.s,xt:g.xt,xo:g.xo}))}))}catch(e){}
  if(KB&&KB.leg===1&&!run.dsq){KB.t1=run.t;KB.st1={miss:run.miss,knocks:run.knocks,maxV:run.maxV};$('kT1').textContent=fmt(run.t);$('kmid').hidden=false;$('hint').hidden=true;showPad(false);return}
  const kb=KB&&kombiSel,kv=kb&&KB.leg===2;
  const carve=run.moveT>0?Math.round(run.carveT/run.moveT*100):0,race=!!C.gate,sl=C.gate==='sl',bd=disc==='board';
@@ -1075,7 +1075,7 @@ function showEnd(){
  if(!run.dsq){if(best==null||better(best)){try{localStorage.setItem(key,val)}catch(e){}rec=best!=null;bt=best!=null?'Nov osebni rekord!':'Tvoj prvi rezultat na tej progi.'}else bt='Osebni rekord: '+(C.park?Math.round(best)+' točk':mode==='free'?'':fmt(best))}
  $('eBest').textContent=bt;
  $('eImg').src='img/alpi-'+(run.dsq?'point':rec?'jump':bd?'board':'thumbs')+'.webp';
- const rows=kv&&!run.dsq?[['Slalom',fmt(KB.t1)],['Smuk',fmt(run.t)]]:[];rows.push(['Najvišja hitrost',Math.round((kv?Math.max(run.maxV,KB.st1.maxV):run.maxV)*3.6)+' km/h']);
+ const rows=kv?[['Slalom',fmt(KB.t1)],['Smuk',run.dsq?'DSQ · '+fmt(run.t):fmt(run.t)]]:[];rows.push(['Najvišja hitrost',Math.round((kv?Math.max(run.maxV,KB.st1.maxV):run.maxV)*3.6)+' km/h']);
  if(!C.park)rows.push(['Carving',carve+' %']);
  if(race)rows.push(['Zgrešena vratca',run.miss+' od '+gates.length],['Zbiti količki',String(run.knocks)]);
  if(C.coins)rows.push(['ALPI žetoni',run.coins+' od '+coins.length]);
