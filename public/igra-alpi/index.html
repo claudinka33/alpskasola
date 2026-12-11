@@ -1209,7 +1209,7 @@ const discNames=m=>m.map(x=>({sl:'slalom',gs:'veleslalom',sg:'super-G',dh:'smuk'
 async function renderMlb(){const m=kombiSel?'kombi':mode,d=disc,k=d+'_'+m;
  $('mlbT').textContent='Lestvica · '+(d==='board'?'bordanje, ':'')+(kombiSel?'Kombinacija':COURSES[mode].name);
  const rows=sortLB(await Store.list(k),m);if((kombiSel?'kombi':mode)!==m||disc!==d)return;const ol=$('mlb');ol.innerHTML='';
- rows.slice(0,5).forEach((r,i)=>{const li=document.createElement('li');li.dataset.r=i+1;const a=document.createElement('span');a.className='rk';a.textContent=i+1;
+ rows.slice(0,15).forEach((r,i)=>{const li=document.createElement('li');li.dataset.r=i+1;const a=document.createElement('span');a.className='rk';a.textContent=i+1;
   const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;const v=document.createElement('span');v.className='vl';v.textContent=fmtVal(r,m);li.append(a,nm,v);ol.append(li)});
  $('mlbN').textContent=rows.length?'':'Na tej progi še ni rezultatov. Bodi prvi!'}
 let totG='alp',totD='ski';
