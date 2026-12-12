@@ -514,7 +514,7 @@ export default function EkipaPage() {
     // Otroci, ki niso več aktivni, a so bili ta dan prisotni, ostanejo vidni
     const prikazani = otroci.filter((o) => o.aktiven || prisotni.includes(o.id));
     return (
-      <div className="max-w-3xl pb-32">
+      <div className="max-w-3xl pb-52 lg:pb-32">
         <div className="sticky top-0 z-20 -mx-4 sm:mx-0 px-4 sm:px-0 bg-slate-50/95 backdrop-blur flex items-center justify-between mb-3">
           <button
             onClick={zapriDan}
@@ -524,9 +524,14 @@ export default function EkipaPage() {
           </button>
           <div className="text-xs font-semibold">
             {neshranjeno ? (
-              <span className="inline-flex items-center gap-1 text-amber-600">
-                <AlertCircle size={14} /> Ni shranjeno
-              </span>
+              <button
+                onClick={shraniDan}
+                disabled={stanje === "shranjujem"}
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-4 py-2 text-sm font-extrabold text-white shadow active:scale-95 disabled:opacity-60"
+              >
+                {stanje === "shranjujem" ? <Loader2 size={15} className="animate-spin" /> : <AlertCircle size={15} />}
+                {stanje === "shranjujem" ? "Shranjujem…" : "Shrani"}
+              </button>
             ) : stanje === "shranjeno" ? (
               <span className="inline-flex items-center gap-1 text-green-600">
                 <Check size={14} /> Shranjeno
@@ -690,7 +695,8 @@ export default function EkipaPage() {
         )}
 
         {/* SHRANI — vedno na dnu zaslona */}
-        <div className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        {/* Na telefonu stoji NAD spodnjim menijem (h-16), da ga meni ne prekrije. */}
+        <div className="fixed inset-x-0 z-50 bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 bg-white/95 backdrop-blur border-t border-slate-200 px-4 pt-3 pb-3 lg:pb-[max(12px,env(safe-area-inset-bottom))]">
           <div className="max-w-2xl mx-auto">
             {stanje === "napaka" && (
               <p className="text-xs text-red-600 text-center mb-2 font-semibold">
