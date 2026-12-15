@@ -215,7 +215,7 @@ export default function UporabnikiPage() {
 
       {/* Vabilo učitelju */}
       {vabilo && (
-        <div className="bg-white rounded-2xl border border-orange-200 p-5 sm:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-orange-200 p-4 sm:p-5 mb-5">
           {poslano ? (
             <div>
               <h2 className="text-lg font-bold text-brand-navy mb-1 flex items-center gap-2"><Check size={18} className="text-emerald-600" /> Vabilo poslano</h2>
@@ -240,29 +240,27 @@ export default function UporabnikiPage() {
               <h2 className="text-lg font-bold text-brand-navy mb-1">Dodaj osebo</h2>
               <p className="text-sm text-slate-600 mb-4">Vpiši ime in e-naslov ter označi, kaj oseba vidi. Dobi e-mail s povezavo, kjer si sama izbere geslo.</p>
               <div className="text-xs font-bold text-slate-600 mb-1.5">1. Kdo je</div>
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-2">
                 <input value={vIme} onChange={(e) => setVIme(e.target.value)} className={I} placeholder="Ime in priimek" />
                 <input type="email" value={vEmail} onChange={(e) => setVEmail(e.target.value)} className={I} placeholder="oseba@email.si" />
               </div>
-              <div className="text-xs font-bold text-slate-600 mt-5 mb-1.5">2. Kaj vidi</div>
-              <div className="grid sm:grid-cols-3 gap-2">
+              <div className="text-xs font-bold text-slate-600 mt-4 mb-1.5">2. Kaj vidi</div>
+              <div className="flex flex-wrap gap-1.5">
                 {([
                   ["ucitelj", "Učitelj", "Samo svoje skupine in prisotnost (na telefonu)"],
                   ["zaposleni", "Izbrani razdelki", "Ti označiš, kaj vidi"],
                   ["admin", "Admin", "Vse, tudi uporabnike"],
                 ] as const).map(([k, naziv, opis]) => (
-                  <label key={k} className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer ${vVloga === k ? "border-brand-orange bg-orange-50/50" : "border-slate-200"}`}>
-                    <input type="radio" name="vloga-vabilo" checked={vVloga === k} onChange={() => setVVloga(k)} className="w-4 h-4 accent-brand-orange mt-0.5 shrink-0" />
-                    <span>
-                      <span className="block text-sm font-semibold text-brand-navy">{naziv}</span>
-                      <span className="block text-[11px] text-slate-500 leading-snug">{opis}</span>
-                    </span>
+                  <label key={k} title={opis} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[13px] cursor-pointer ${vVloga === k ? "border-brand-orange bg-orange-50 font-bold text-brand-navy" : "border-slate-200 font-semibold text-slate-600"}`}>
+                    <input type="radio" name="vloga-vabilo" checked={vVloga === k} onChange={() => setVVloga(k)} className="h-3.5 w-3.5 accent-brand-orange" />
+                    {naziv}
+                    <span className="hidden text-[11px] font-normal text-slate-500 sm:inline">· {opis}</span>
                   </label>
                 ))}
               </div>
               {vVloga === "zaposleni" && (
-                <div className="mt-4">
-                  <div className="text-xs text-slate-600 mb-2">Označi razdelke, ki jih oseba vidi v meniju:</div>
+                <div className="mt-3">
+                  <div className="text-xs text-slate-600 mb-1.5">Označi, kaj oseba vidi v meniju:</div>
                   <IzbiraPravic izbrane={vPravice} nastavi={setVPravice} />
                 </div>
               )}
@@ -280,7 +278,7 @@ export default function UporabnikiPage() {
               <button
                 onClick={() => povabi()}
                 disabled={shranjujem || !vIme.trim() || !vEmail.trim() || (vVloga === "zaposleni" && vPravice.length === 0)}
-                className="mt-5 inline-flex items-center justify-center gap-2 bg-brand-orange text-white px-5 py-2.5 rounded-xl font-bold disabled:opacity-50"
+                className="mt-4 inline-flex items-center justify-center gap-2 bg-brand-orange text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50"
               >
                 {shranjujem ? <><Loader2 size={16} className="animate-spin" /> Pošiljam…</> : <><Send size={16} /> Pošlji vabilo</>}
               </button>
@@ -551,37 +549,28 @@ function IzbiraPravic({
   const preklopi = (k: string) =>
     nastavi(izbrane.includes(k) ? izbrane.filter((x) => x !== k) : [...izbrane, k]);
 
+  // Kompaktno: skupina v eni vrstici, razdelki kot majhni gumbi s kljukico
   return (
-    <div className="space-y-4">
+    <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
       {Object.entries(PO_SKUPINAH).map(([skupina, razdelki]) => (
-        <div key={skupina}>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-            {skupina}
-          </div>
-          <div className="grid sm:grid-cols-2 gap-2">
-            {razdelki.map((r) => (
-              <label
-                key={r.kljuc}
-                className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer ${
-                  izbrane.includes(r.kljuc)
-                    ? "border-brand-orange bg-orange-50/50"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={izbrane.includes(r.kljuc)}
-                  onChange={() => preklopi(r.kljuc)}
-                  className="w-4 h-4 accent-brand-orange mt-0.5 shrink-0"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-brand-navy leading-snug">
-                    {r.naziv}
-                  </span>
-                  <span className="block text-[11px] text-slate-500 leading-snug">{r.opis}</span>
-                </span>
-              </label>
-            ))}
+        <div key={skupina} className="flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center">
+          <div className="w-36 shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-400">{skupina}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {razdelki.map((r) => {
+              const da = izbrane.includes(r.kljuc);
+              return (
+                <label
+                  key={r.kljuc}
+                  title={r.opis}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] font-semibold ${
+                    da ? "border-brand-orange bg-orange-50 text-brand-navy" : "border-slate-200 text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  <input type="checkbox" checked={da} onChange={() => preklopi(r.kljuc)} className="h-3.5 w-3.5 accent-brand-orange" />
+                  {r.naziv}
+                </label>
+              );
+            })}
           </div>
         </div>
       ))}
