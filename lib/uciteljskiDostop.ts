@@ -63,8 +63,8 @@ export async function porabiZeton(zeton: string, geslo: string) {
   return z;
 }
 
-// Nov učitelj: račun brez znanega gesla (geslo si nastavi prek povezave)
-export async function ustvariUcitelja(ime: string, email: string) {
+// Nova oseba (učitelj, zaposleni ali admin): račun brez znanega gesla — geslo si nastavi prek povezave
+export async function ustvariUcitelja(ime: string, email: string, vloga = "ucitelj", pravice: string[] = ["prisotnost"]) {
   await zagotoviUciteljskeTabele();
   const naslov = email.trim().toLowerCase();
   const obstaja = await sql`SELECT id FROM admini WHERE lower(email) = ${naslov};`;
@@ -72,10 +72,10 @@ export async function ustvariUcitelja(ime: string, email: string) {
   const nakljucno = await bcrypt.hash(randomBytes(24).toString("hex"), 10);
   const r = await sql<{ id: number }>`
     INSERT INTO admini (ime, email, geslo_hash, vloga, pravice)
-    VALUES (${ime.trim()}, ${naslov}, ${nakljucno}, 'ucitelj', ${JSON.stringify(["prisotnost"])})
+    VALUES (${ime.trim()}, ${naslov}, ${nakljucno}, ${vloga}, ${vloga === "admin" ? null : JSON.stringify(pravice)})
     RETURNING id;`;
-  // Ime tudi na seznam učiteljev (za ure in izplačila)
-  await dodajUcitelja(ime);
+  // Učitelje tudi na seznam učiteljev (za ure in izplačila)
+  if (vloga === "ucitelj") await dodajUcitelja(ime);
   return r.rows[0].id;
 }
 

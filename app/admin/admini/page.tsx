@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Users, Loader2, UserPlus, Trash2, Check, X, KeyRound, Pencil, ShieldCheck, Send, Copy, GraduationCap } from "lucide-react";
+import { Users, Loader2, UserPlus, Trash2, Check, X, KeyRound, Pencil, ShieldCheck, Send, Copy } from "lucide-react";
 import { RAZDELKI, PRIVZETE_ZAPOSLENI } from "@/lib/pravice";
 
 type Admin = {
@@ -51,6 +51,8 @@ export default function UporabnikiPage() {
   const [vIme, setVIme] = useState("");
   const [vEmail, setVEmail] = useState("");
   const [vNapaka, setVNapaka] = useState("");
+  const [vVloga, setVVloga] = useState<"ucitelj" | "zaposleni" | "admin">("ucitelj");
+  const [vPravice, setVPravice] = useState<string[]>(PRIVZETE_ZAPOSLENI);
   const [poslano, setPoslano] = useState<{ email: string; povezava: string } | null>(null);
   const [kopirano, setKopirano] = useState(false);
 
@@ -62,7 +64,7 @@ export default function UporabnikiPage() {
       const r = await fetch("/api/admin/vabila", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(obstojeci ? { id: obstojeci.id, ponovno: true } : { ime: vIme, email: vEmail }),
+        body: JSON.stringify(obstojeci ? { id: obstojeci.id, ponovno: true } : { ime: vIme, email: vEmail, vloga: vVloga, pravice: vPravice }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -191,10 +193,10 @@ export default function UporabnikiPage() {
             setVNapaka("");
             setOdprt(false);
           }}
-          className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap"
+          className="inline-flex items-center gap-2 bg-brand-orange text-white px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap"
         >
-          {vabilo ? <X size={16} /> : <GraduationCap size={16} />}
-          {vabilo ? "Zapri" : "Povabi učitelja"}
+          {vabilo ? <X size={16} /> : <UserPlus size={16} />}
+          {vabilo ? "Zapri" : "Dodaj osebo"}
         </button>
         <button
           onClick={() => {
@@ -202,23 +204,25 @@ export default function UporabnikiPage() {
             setNapaka("");
             setVabilo(false);
           }}
-          className="inline-flex items-center gap-2 bg-brand-orange text-white px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap"
+          title="Za osebo brez e-pošte: geslo vpišeš sam in ji ga sporočiš"
+          className="inline-flex items-center gap-2 border border-slate-200 bg-white text-slate-600 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap"
         >
-          {odprt ? <X size={16} /> : <UserPlus size={16} />}
-          {odprt ? "Prekliči" : "Nov uporabnik"}
+          {odprt ? <X size={16} /> : <KeyRound size={16} />}
+          {odprt ? "Prekliči" : "Dodaj z geslom"}
         </button>
         </div>
       </div>
 
       {/* Vabilo učitelju */}
       {vabilo && (
-        <div className="bg-white rounded-2xl border border-emerald-200 p-5 sm:p-6 mb-6">
+        <div className="bg-white rounded-2xl border border-orange-200 p-5 sm:p-6 mb-6">
           {poslano ? (
             <div>
               <h2 className="text-lg font-bold text-brand-navy mb-1 flex items-center gap-2"><Check size={18} className="text-emerald-600" /> Vabilo poslano</h2>
               <p className="text-sm text-slate-600 mb-3">
-                Na <strong>{poslano.email}</strong> smo poslali e-mail s povezavo. Ko si učitelj nastavi geslo, ga v »Skupine in ekipe« dodeli skupinam.
-                Če e-maila ne najde, mu povezavo pošlji še po SMS ali WhatsAppu (velja 7 dni):
+                Na <strong>{poslano.email}</strong> smo poslali e-mail s povezavo, kjer si oseba sama izbere geslo.
+                Učitelja potem v Prisotnost → Skupine in učitelji dodeli skupinam.
+                Če e-maila ne najde, ji povezavo pošlji še po SMS ali WhatsAppu (velja 7 dni):
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input readOnly value={poslano.povezava} onFocus={(e) => e.target.select()} className={`${I} bg-slate-50 font-mono text-xs`} />
@@ -229,21 +233,54 @@ export default function UporabnikiPage() {
                   <Copy size={14} /> {kopirano ? "Kopirano ✓" : "Kopiraj povezavo"}
                 </button>
               </div>
-              <button onClick={() => setPoslano(null)} className="mt-4 text-sm font-bold text-emerald-700 underline underline-offset-2">Povabi še enega učitelja</button>
+              <button onClick={() => setPoslano(null)} className="mt-4 text-sm font-bold text-emerald-700 underline underline-offset-2">Dodaj še eno osebo</button>
             </div>
           ) : (
             <div>
-              <h2 className="text-lg font-bold text-brand-navy mb-1">Povabi učitelja</h2>
-              <p className="text-sm text-slate-600 mb-4">Vpiši ime in e-naslov. Učitelj dobi e-mail s povezavo, kjer si sam izbere geslo. Po prijavi vidi samo skupine, ki mu jih dodeliš.</p>
+              <h2 className="text-lg font-bold text-brand-navy mb-1">Dodaj osebo</h2>
+              <p className="text-sm text-slate-600 mb-4">Vpiši ime in e-naslov ter označi, kaj oseba vidi. Dobi e-mail s povezavo, kjer si sama izbere geslo.</p>
+              <div className="text-xs font-bold text-slate-600 mb-1.5">1. Kdo je</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input value={vIme} onChange={(e) => setVIme(e.target.value)} className={I} placeholder="Ime in priimek" />
-                <input type="email" value={vEmail} onChange={(e) => setVEmail(e.target.value)} className={I} placeholder="ucitelj@email.si" />
+                <input type="email" value={vEmail} onChange={(e) => setVEmail(e.target.value)} className={I} placeholder="oseba@email.si" />
               </div>
+              <div className="text-xs font-bold text-slate-600 mt-5 mb-1.5">2. Kaj vidi</div>
+              <div className="grid sm:grid-cols-3 gap-2">
+                {([
+                  ["ucitelj", "Učitelj", "Samo svoje skupine in prisotnost (na telefonu)"],
+                  ["zaposleni", "Izbrani razdelki", "Ti označiš, kaj vidi"],
+                  ["admin", "Admin", "Vse, tudi uporabnike"],
+                ] as const).map(([k, naziv, opis]) => (
+                  <label key={k} className={`flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer ${vVloga === k ? "border-brand-orange bg-orange-50/50" : "border-slate-200"}`}>
+                    <input type="radio" name="vloga-vabilo" checked={vVloga === k} onChange={() => setVVloga(k)} className="w-4 h-4 accent-brand-orange mt-0.5 shrink-0" />
+                    <span>
+                      <span className="block text-sm font-semibold text-brand-navy">{naziv}</span>
+                      <span className="block text-[11px] text-slate-500 leading-snug">{opis}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {vVloga === "zaposleni" && (
+                <div className="mt-4">
+                  <div className="text-xs text-slate-600 mb-2">Označi razdelke, ki jih oseba vidi v meniju:</div>
+                  <IzbiraPravic izbrane={vPravice} nastavi={setVPravice} />
+                </div>
+              )}
+              {vVloga === "ucitelj" && (
+                <p className="mt-3 text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                  Po prijavi vidi samo skupine, ki mu jih dodeliš v Prisotnost → Skupine in učitelji.
+                </p>
+              )}
+              {vVloga === "admin" && (
+                <p className="mt-3 text-xs text-slate-600 bg-orange-50/60 border border-orange-200 rounded-lg p-3">
+                  Admin vidi vse razdelke in lahko dodaja ter briše uporabnike.
+                </p>
+              )}
               {vNapaka && <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm mt-3">{vNapaka}</div>}
               <button
                 onClick={() => povabi()}
-                disabled={shranjujem || !vIme.trim() || !vEmail.trim()}
-                className="mt-4 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold disabled:opacity-50"
+                disabled={shranjujem || !vIme.trim() || !vEmail.trim() || (vVloga === "zaposleni" && vPravice.length === 0)}
+                className="mt-5 inline-flex items-center justify-center gap-2 bg-brand-orange text-white px-5 py-2.5 rounded-xl font-bold disabled:opacity-50"
               >
                 {shranjujem ? <><Loader2 size={16} className="animate-spin" /> Pošiljam…</> : <><Send size={16} /> Pošlji vabilo</>}
               </button>
@@ -255,7 +292,8 @@ export default function UporabnikiPage() {
       {/* Obrazec za dodajanje */}
       {odprt && (
         <div className="bg-white rounded-2xl border border-slate-200/70 p-6 mb-6">
-          <h2 className="text-lg font-bold text-brand-navy mb-4">Nov uporabnik</h2>
+          <h2 className="text-lg font-bold text-brand-navy mb-1">Dodaj z geslom</h2>
+          <p className="text-sm text-slate-500 mb-4">Za osebo brez e-pošte: geslo vpišeš ti in ji ga sporočiš sama.</p>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">Ime in priimek</label>
