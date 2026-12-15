@@ -61,6 +61,8 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 #end{background:linear-gradient(180deg,rgba(12,35,64,0),rgba(12,35,64,.25))}
 #end .card{background:rgba(12,35,64,.62);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);border:1px solid rgba(255,255,255,.12)}
 @media(min-width:1000px){#end{padding-right:4vw}#end .card{width:min(560px,46vw);margin:auto 0 auto auto}}
+.endbar{position:sticky;bottom:0;z-index:3;margin:16px calc(-1*clamp(18px,4vw,30px)) 0;padding:12px clamp(18px,4vw,30px) calc(12px + env(safe-area-inset-bottom));background:rgba(12,35,64,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.1)}
+.row.endbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.endbar button{min-height:48px;padding:0 10px;font-size:15px;margin:0}
 .pod{margin-top:6px!important;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:end;margin:16px 0 4px}
 .pod .pc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
 .pod .pn{font-weight:600;font-size:14px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -94,7 +96,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 .lb li{min-height:48px}
 #lbov .card{width:min(760px,100%)}
 .tl{margin:10px 0 0}.tl li{grid-template-columns:30px minmax(0,1fr) auto!important;min-height:48px}
-.tl .vl{font-weight:800}.tl .pts{font-size:12px;opacity:.6}
+.tl .vl{font-weight:800;font-size:15px}.lb .pts{display:block;font-size:11px;line-height:1.35;opacity:.65;white-space:normal;overflow:visible;margin-top:1px}
 .grp{grid-column:1/-1;font-size:12px;font-weight:600;opacity:.6;margin:6px 0 -2px}
 .grp:first-child{margin-top:0}
 .mlb{margin-top:12px;padding:12px;border-radius:14px;background:rgba(0,0,0,.18)}
@@ -239,6 +241,8 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
 .row{display:flex;gap:8px;flex-wrap:wrap}.row .go{flex:2 1 200px}
 .sec{flex:1 1 120px;min-height:54px;margin-top:18px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:none;font-weight:600}
 .cta{display:block;margin-top:14px;text-align:center;color:#fff;font-weight:600;font-size:15px}
+
+.lb li:has(.pts) .nm{white-space:normal}
 </style>
 <div id="end" class="ov" hidden>
  <div class="card">
@@ -256,7 +260,7 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
   <div class="lb"><div class="lbl">Lestvica · <span id="lbName"></span></div><ol id="lb"></ol><p class="note" id="lbNote"></p></div>
   <dl id="eStats"></dl>
   <div class="tip"><b>ALPI trener pravi</b><ul id="eTips"></ul></div>
-  <div class="row"><button class="go" id="again">Ponovi vožnjo</button><button class="sec" id="toMenu">Druga proga</button></div>
+  <div class="row endbar"><button class="go" id="again">Ponovi vožnjo</button><button class="sec" id="toMenu">Glavni meni</button></div>
   <a class="cta" href="/prijava" target="_top">Pridi na pravo progo: prijavi se v Alpsko šolo</a>
  </div>
 </div>
@@ -897,7 +901,8 @@ function physics(dt){
   a=9.81*along-0.045*9.81-(tuck?0.0032:0.0065)*v*v-v*Math.max(0,ad-0.05)*1.6;
   if(plow)a-=3.0+0.16*v;if(P.fin)a-=1.5;if(crash)a-=6}
  P.v=Math.max(0,v+a*dt);
- P.x+=P.v*Math.sin(P.phi)*dt;P.s+=P.v*Math.cos(P.phi)*dt;
+ const s0=P.s;P.x+=P.v*Math.sin(P.phi)*dt;P.s+=P.v*Math.cos(P.phi)*dt;
+ if(!P.air&&!P.grind&&C.kick&&C.kick.length&&!P.fin){for(const [j,xc,w,L,H] of C.kick){if(s0<=j&&P.s>j&&Math.abs(P.x-xc)<w/2+0.4&&P.v>1.5){P.air=true;P.airT=0;P.grabT=0;P.ax=P.x;P.as=P.s;P.vy=Math.max(P.vy,P.v*Math.max(0.3,Math.cos(P.phi))*H*1.7/L*0.85);break}}}
  if(P.s<-6){P.s=-6;if(Math.cos(P.phi)<0)P.v*=0.5}
  const lim=P.s<FIN+12?C.net:80;
  if(Math.abs(P.x)>lim){const sx=Math.sign(P.x);P.x=sx*lim;if(Math.sin(P.phi)*sx>0){P.phi*=-0.3;P.psi=P.phi;P.v*=0.6;shake=0.5;blip(90,0.25,'triangle',0.3);flash('Mreža!','bad')}}
@@ -1218,7 +1223,7 @@ async function renderTot(){const d=totD,g=totG;document.querySelectorAll('#totG 
  const rows=await overall(d,g);if(d!==totD||g!==totG)return;const ol=$('totList');ol.innerHTML='';let prev=null,rk=0;
  rows.slice(0,10).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');
   const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
-  const pp=document.createElement('div');pp.className='pts';pp.textContent=r.parts.join(' · ');nm.append(pp);
+  const pp=document.createElement('div');pp.className='pts';r.parts.forEach((t,ii)=>{if(ii)pp.append(' · ');const q=document.createElement('span');q.style.whiteSpace='nowrap';q.textContent=t;pp.append(q)});nm.append(pp);
   const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
  $('totNote').textContent=rows.length?'':'Še ni rezultatov. Bodi prvi na seštevku!'}
 document.querySelectorAll('#totG button').forEach(b=>b.onclick=()=>{totG=b.dataset.g;renderTot()});
@@ -1235,7 +1240,7 @@ async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAl
  if(lbM.startsWith('skupno')){const d=lbD,m0=lbM,g=lbM==='skupnofs'?'fs':'alp',rows=await overall(d,g);if(lbM!==m0||lbD!==d)return;ol.innerHTML='';let prev=null,rk=0;
   rows.slice(0,30).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto';
    const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
-   const pp=document.createElement('div');pp.className='pts';pp.textContent=r.parts.join(' · ');nm.append(pp);
+   const pp=document.createElement('div');pp.className='pts';r.parts.forEach((t,ii)=>{if(ii)pp.append(' · ');const q=document.createElement('span');q.style.whiteSpace='nowrap';q.textContent=t;pp.append(q)});nm.append(pp);
    const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
   $('lbAllNote').textContent=rows.length?'Točke kot v svetovnem pokalu: 1. mesto 50, 2. mesto 40, 3. mesto 30, nato 25, 23, 20 … do 30. mesta. '+GRP[g]+': '+discNames(OVR[d][g])+'.':'Še ni rezultatov.';return}
  const k=lbD+'_'+lbM,rows=sortLB(await Store.list(k),lbM);if(lbD+'_'+lbM!==k)return;ol.innerHTML='';
