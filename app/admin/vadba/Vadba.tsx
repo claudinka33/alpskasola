@@ -447,7 +447,12 @@ function Podrobnosti({ o, zapri }: { o: Otrok; zapri: () => void }) {
           {o.telefon && <a href={`tel:${o.telefon}`} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 text-[15px] font-bold text-white"><Phone size={17} /> Pokliči</a>}
           {o.email && <a href={`mailto:${o.email}`} className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-[15px] font-bold text-brand-navy"><Mail size={17} /> E-pošta</a>}
         </div>
-        {o.telefon && <div className="mt-2 text-center text-[13px] text-[#5B6B7B]">{o.telefon}</div>}
+        {(o.telefon || o.email) && (
+          <div className="mt-2 space-y-0.5 text-center text-[13px] text-[#5B6B7B]">
+            {o.telefon && <div><a href={`tel:${o.telefon}`} className="font-semibold text-brand-navy">{o.telefon}</a></div>}
+            {o.email && <div className="break-all"><a href={`mailto:${o.email}`}>{o.email}</a></div>}
+          </div>
+        )}
       </div>
       {o.opomba_interna && (
         <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 p-3">

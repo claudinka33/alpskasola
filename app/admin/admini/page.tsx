@@ -53,6 +53,8 @@ export default function UporabnikiPage() {
   const [vNapaka, setVNapaka] = useState("");
   const [vVloga, setVVloga] = useState<"ucitelj" | "zaposleni" | "admin">("ucitelj");
   const [vPravice, setVPravice] = useState<string[]>(PRIVZETE_ZAPOSLENI);
+  const [vVseSkupine, setVVseSkupine] = useState(true);
+  const [vSkupine, setVSkupine] = useState<number[]>([]);
   const [poslano, setPoslano] = useState<{ email: string; povezava: string } | null>(null);
   const [kopirano, setKopirano] = useState(false);
 
@@ -64,7 +66,7 @@ export default function UporabnikiPage() {
       const r = await fetch("/api/admin/vabila", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(obstojeci ? { id: obstojeci.id, ponovno: true } : { ime: vIme, email: vEmail, vloga: vVloga, pravice: vPravice }),
+        body: JSON.stringify(obstojeci ? { id: obstojeci.id, ponovno: true } : { ime: vIme, email: vEmail, vloga: vVloga, pravice: vPravice, vse_skupine: vVseSkupine, termin_ids: vSkupine }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -73,6 +75,7 @@ export default function UporabnikiPage() {
         return;
       }
       setPoslano({ email: d.email, povezava: d.povezava });
+      if (!obstojeci) { setVSkupine([]); setVVseSkupine(true); }
       setKopirano(false);
       setVabilo(true);
       setVIme("");
@@ -264,10 +267,10 @@ export default function UporabnikiPage() {
                   <IzbiraPravic izbrane={vPravice} nastavi={setVPravice} />
                 </div>
               )}
-              {vVloga === "ucitelj" && (
-                <p className="mt-3 text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-lg p-3">
-                  Po prijavi vidi samo skupine, ki mu jih dodeliš v Prisotnost → Skupine in učitelji.
-                </p>
+              {(vVloga === "ucitelj" || (vVloga === "zaposleni" && vPravice.includes("prisotnost"))) && (
+                <div className="mt-3">
+                  <IzbiraSkupin vse={vVseSkupine} nastaviVse={setVVseSkupine} izbrane={vSkupine} nastavi={setVSkupine} ucitelj={vVloga === "ucitelj"} />
+                </div>
               )}
               {vVloga === "admin" && (
                 <p className="mt-3 text-xs text-slate-600 bg-orange-50/60 border border-orange-200 rounded-lg p-3">
@@ -578,6 +581,82 @@ function IzbiraPravic({
   );
 }
 
+// Katere skupine vidi oseba v Prisotnosti
+type SkupinaIzbira = { id: number; naziv: string; program_slug: string; program_naziv: string; st_otrok: number };
+function IzbiraSkupin({
+  vse, nastaviVse, izbrane, nastavi, ucitelj,
+}: {
+  vse: boolean; nastaviVse: (v: boolean) => void; izbrane: number[]; nastavi: (v: number[]) => void; ucitelj: boolean;
+}) {
+  const [skupine, setSkupine] = useState<SkupinaIzbira[] | null>(null);
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    fetch("/api/admin/skupine-dostop", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setSkupine(d.skupine || []))
+      .catch(() => setSkupine([]));
+  }, []);
+  const samoIzbrane = ucitelj || !vse;
+  const iskanje = q.trim().toLowerCase();
+  const prikazane = (skupine || []).filter((x) => !iskanje || `${x.naziv} ${x.program_naziv}`.toLowerCase().includes(iskanje));
+  const poProgramih = prikazane.reduce((m: Record<string, SkupinaIzbira[]>, x) => ((m[x.program_naziv] ||= []).push(x), m), {});
+  const preklopi = (id: number) => nastavi(izbrane.includes(id) ? izbrane.filter((x) => x !== id) : [...izbrane, id]);
+
+  return (
+    <div className="rounded-lg border border-slate-200 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="text-xs font-bold text-slate-600">Skupine v Prisotnosti</span>
+        {!ucitelj && (
+          <span className="flex gap-1">
+            {([[true, "Vse skupine"], [false, "Samo izbrane"]] as const).map(([v, l]) => (
+              <button key={String(v)} type="button" onClick={() => nastaviVse(v)}
+                className={`rounded-md border px-2 py-1 text-[12px] font-semibold ${vse === v ? "border-brand-orange bg-orange-50 text-brand-navy" : "border-slate-200 text-slate-600"}`}>
+                {l}
+              </button>
+            ))}
+          </span>
+        )}
+        {samoIzbrane && <span className="text-[11px] text-slate-500">Izbranih: {izbrane.length}</span>}
+      </div>
+      {samoIzbrane && (
+        <div className="mt-2">
+          {skupine === null ? (
+            <Loader2 size={16} className="animate-spin text-brand-orange" />
+          ) : skupine.length === 0 ? (
+            <p className="text-[12px] text-slate-500">Še ni skupin. Zoja jih naredi v Prisotnost → Skupine in učitelji.</p>
+          ) : (
+            <>
+              {skupine.length > 8 && (
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Išči skupino …"
+                  className="mb-2 w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand-orange" />
+              )}
+              <div className="max-h-64 space-y-2 overflow-y-auto">
+                {Object.entries(poProgramih).map(([program, seznam]) => (
+                  <div key={program}>
+                    <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{program}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {seznam.map((x) => {
+                        const da = izbrane.includes(x.id);
+                        return (
+                          <label key={x.id} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] font-semibold ${da ? "border-brand-orange bg-orange-50 text-brand-navy" : "border-slate-200 text-slate-600"}`}>
+                            <input type="checkbox" checked={da} onChange={() => preklopi(x.id)} className="h-3.5 w-3.5 accent-brand-orange" />
+                            {x.naziv} <span className="font-normal text-slate-400">{x.st_otrok}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-slate-500">Pri izbranih skupinah vidi otroke ter ime, telefon in e-pošto staršev (gumb Pokliči).</p>
+    </div>
+  );
+}
+
 function UrediModal({
   admin,
   onClose,
@@ -591,6 +670,19 @@ function UrediModal({
   const [email, setEmail] = useState(admin.email);
   const [vloga, setVloga] = useState(admin.vloga);
   const [pravice, setPravice] = useState<string[]>(razcleni(admin.pravice));
+  const [vseSkupine, setVseSkupine] = useState(true);
+  const [skupine, setSkupine] = useState<number[]>([]);
+  const [skupineNalozene, setSkupineNalozene] = useState(false);
+  useEffect(() => {
+    fetch(`/api/admin/skupine-dostop?admin=${admin.id}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        setVseSkupine(d.vse_skupine !== false);
+        setSkupine(d.termin_ids || []);
+        setSkupineNalozene(true);
+      })
+      .catch(() => {});
+  }, [admin.id]);
   const [shranjujem, setShranjujem] = useState(false);
   const [napaka, setNapaka] = useState("");
 
@@ -607,8 +699,15 @@ function UrediModal({
         body: JSON.stringify({ id: admin.id, ime, email, vloga, pravice }),
       });
       const d = await res.json();
-      if (!res.ok) setNapaka(d.error || "Napaka pri shranjevanju.");
-      else onShranjeno();
+      if (!res.ok) return setNapaka(d.error || "Napaka pri shranjevanju.");
+      if (skupineNalozene && (vloga === "ucitelj" || (vloga === "zaposleni" && pravice.includes("prisotnost")))) {
+        await fetch("/api/admin/skupine-dostop", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ admin_id: admin.id, vse_skupine: vloga === "ucitelj" ? false : vseSkupine, termin_ids: skupine }),
+        });
+      }
+      onShranjeno();
     } catch {
       setNapaka("Napaka pri povezavi.");
     } finally {
@@ -667,9 +766,9 @@ function UrediModal({
         </div>
 
         {vloga === "ucitelj" ? (
-          <p className="text-xs text-slate-600 bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-5">
-            Učitelj po prijavi vidi samo skupine, ki mu jih dodeliš v »Skupine in ekipe«, in v njih vpisuje prisotnost.
-          </p>
+          <div className="mb-5">
+            <IzbiraSkupin vse={false} nastaviVse={() => {}} izbrane={skupine} nastavi={setSkupine} ucitelj />
+          </div>
         ) : vloga === "admin" ? (
           <p className="text-xs text-slate-500 bg-orange-50/60 border border-orange-200 rounded-lg p-3 mb-5">
             Skrbnik vidi vse razdelke, zato posebnih pravic ni treba nastavljati.
@@ -696,6 +795,11 @@ function UrediModal({
               </div>
             </div>
             <IzbiraPravic izbrane={pravice} nastavi={setPravice} />
+            {pravice.includes("prisotnost") && (
+              <div className="mt-3">
+                <IzbiraSkupin vse={vseSkupine} nastaviVse={setVseSkupine} izbrane={skupine} nastavi={setSkupine} ucitelj={false} />
+              </div>
+            )}
           </div>
         )}
 

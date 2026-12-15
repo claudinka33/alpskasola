@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
 import { jeAdmin } from "@/lib/pravice";
-import { ustvariUcitelja, ustvariZeton, zagotoviUciteljskeTabele } from "@/lib/uciteljskiDostop";
+import { ustvariUcitelja, ustvariZeton, zagotoviUciteljskeTabele, nastaviSkupineOsebe } from "@/lib/uciteljskiDostop";
 import { posljiPovezavoZaGeslo } from "@/lib/email";
 import { RAZDELKI } from "@/lib/pravice";
 
@@ -43,6 +43,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Označi vsaj en razdelek, ki ga oseba vidi." }, { status: 400 });
       }
       id = await ustvariUcitelja(ime, email, vloga, pravice);
+      // Katere skupine vidi (učitelj vedno samo izbrane)
+      if (vloga === "ucitelj" || pravice.includes("prisotnost")) {
+        await nastaviSkupineOsebe(id, vloga !== "ucitelj" && d.vse_skupine !== false, Array.isArray(d.termin_ids) ? d.termin_ids : []);
+      }
     }
     const zeton = await ustvariZeton(id);
     const povezava = `${req.nextUrl.origin}/nastavi-geslo?z=${zeton}`;

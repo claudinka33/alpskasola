@@ -13,6 +13,8 @@ export async function zagotoviUciteljskeTabele() {
   if (izvedeno) return;
   await zagotoviModule();
   await sql`ALTER TABLE admini ADD COLUMN IF NOT EXISTS pravice TEXT;`;
+  // Zaposleni s prisotnostjo: true = vidi vse skupine, false = samo dodeljene (učitelj vedno samo dodeljene)
+  await sql`ALTER TABLE admini ADD COLUMN IF NOT EXISTS vse_skupine BOOLEAN DEFAULT true;`;
   // Katera skupina (termin) ima katere učitelje (uporabnike)
   await sql`
     CREATE TABLE IF NOT EXISTS skupina_ucitelji (
@@ -84,8 +86,12 @@ export async function ustvariUcitelja(ime: string, email: string, vloga = "ucite
 // ID-ji skupin (terminov), ki jih sme učitelj videti; null = vse (admin, zaposleni)
 export async function dovoljeniTermini(a: { id: number; vloga?: string } | null): Promise<number[] | null> {
   if (!a) return [];
-  if (a.vloga !== "ucitelj") return null;
+  if (a.vloga === "admin") return null;
   await zagotoviUciteljskeTabele();
+  if (a.vloga !== "ucitelj") {
+    const v = await sql<{ vse_skupine: boolean | null }>`SELECT vse_skupine FROM admini WHERE id = ${a.id};`;
+    if (v.rows[0]?.vse_skupine !== false) return null;
+  }
   const r = await sql<{ termin_id: number }>`SELECT termin_id FROM skupina_ucitelji WHERE admin_id = ${a.id};`;
   return r.rows.map((x) => x.termin_id);
 }
@@ -138,4 +144,55 @@ export async function moznUcitelji() {
   const r = await sql<{ id: number; ime: string; email: string; vloga: string }>`
     SELECT id, ime, email, vloga FROM admini ORDER BY (vloga = 'ucitelj') DESC, ime;`;
   return r.rows;
+}
+
+// ---------- SKUPINE, KI JIH OSEBA VIDI (urejanje pri Uporabnikih) ----------
+
+const BREZ_VADB = ["praznovanje-rojstnega-dne", "servis", "izposoja-opreme"];
+
+// Vse skupine za izbiro (po programih)
+export async function vseSkupineZaIzbiro() {
+  await zagotoviUciteljskeTabele();
+  const r = await sql<{ id: number; naziv: string; program_slug: string; program_naziv: string; st_otrok: number }>`
+    SELECT t.id, t.naziv, t.program_slug, COALESCE(pg.naziv, t.program_slug) AS program_naziv,
+      (SELECT COUNT(*)::int FROM prijave p WHERE p.termin_id = t.id AND COALESCE(p.status, '') <> 'preklicano') AS st_otrok
+    FROM termini t LEFT JOIN programi pg ON pg.slug = t.program_slug
+    WHERE (t.datum_do IS NULL OR t.datum_do >= current_date - 60)
+    ORDER BY COALESCE(pg.vrstni_red, 9999), t.program_slug, t.vrstni_red, t.id;`;
+  return r.rows.filter((x) => !BREZ_VADB.includes(x.program_slug));
+}
+
+export async function skupineOsebe(admin_id: number) {
+  await zagotoviUciteljskeTabele();
+  const a = await sql<{ vse_skupine: boolean | null; vloga: string }>`SELECT vse_skupine, vloga FROM admini WHERE id = ${admin_id};`;
+  const r = await sql<{ termin_id: number }>`SELECT termin_id FROM skupina_ucitelji WHERE admin_id = ${admin_id};`;
+  return {
+    vse_skupine: a.rows[0]?.vloga === "ucitelj" ? false : a.rows[0]?.vse_skupine !== false,
+    termin_ids: r.rows.map((x) => x.termin_id),
+  };
+}
+
+// Nastavi, katere skupine oseba vidi. Pri učiteljih se ime zapiše tudi med učitelje skupine.
+export async function nastaviSkupineOsebe(admin_id: number, vse: boolean, termin_ids: number[]) {
+  await zagotoviUciteljskeTabele();
+  const a = await sql<{ ime: string; vloga: string }>`SELECT ime, vloga FROM admini WHERE id = ${admin_id};`;
+  if (!a.rows[0]) return;
+  const { ime, vloga } = a.rows[0];
+  const ucitelj = vloga === "ucitelj";
+  await sql`UPDATE admini SET vse_skupine = ${ucitelj ? false : vse} WHERE id = ${admin_id};`;
+  const prej = (await sql<{ termin_id: number }>`SELECT termin_id FROM skupina_ucitelji WHERE admin_id = ${admin_id};`).rows.map((x) => x.termin_id);
+  const nove = ucitelj || !vse ? Array.from(new Set(termin_ids.map(Number).filter(Boolean))) : prej;
+  await sql`DELETE FROM skupina_ucitelji WHERE admin_id = ${admin_id};`;
+  for (const t of nove) await sql`INSERT INTO skupina_ucitelji (termin_id, admin_id) VALUES (${t}, ${admin_id}) ON CONFLICT DO NOTHING;`;
+  if (!ucitelj) return;
+  await dodajUcitelja(ime);
+  // Ime učitelja v termin.ucitelj (privzeto na vsaki vadbi): dodaj pri novih, odstrani pri odvzetih
+  for (const t of Array.from(new Set([...prej, ...nove]))) {
+    const r = await sql<{ ucitelj: string | null }>`SELECT ucitelj FROM termini WHERE id = ${t};`;
+    if (!r.rows[0]) continue;
+    let imena = (r.rows[0].ucitelj || "").split(";").map((x) => x.trim()).filter(Boolean);
+    imena = imena.filter((i) => i !== ime);
+    if (nove.includes(t)) imena.push(ime);
+    await sql`UPDATE termini SET ucitelj = ${imena.join(";") || null} WHERE id = ${t};`;
+  }
 }
