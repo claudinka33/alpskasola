@@ -309,7 +309,7 @@ const COURSES={
 let mode='sl',disc='ski',C=COURSES.sl,FIN=500,kombiSel=false,KB=null;
 const KOMBI={name:'Kombinacija'};
 function ev(e,o){try{if(!/alpskasola\.com$|localhost$|vercel\.app$/.test(location.hostname))return;const t=JSON.stringify(Object.assign({e},o||{}));navigator.sendBeacon?navigator.sendBeacon('/api/obisk',new Blob([t],{type:'text/plain'})):fetch('/api/obisk',{method:'POST',body:t,keepalive:true})}catch(_){}}
-const WCP=[50,40,30,25,23,20,18,16,15,13,12,11,10,9,8,8,7,7,6,6,5,5,4,4,3,3,2,2,1,1];
+const WCP=[50,45,40,36,32,28,25,22,20,18,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const LOOKS=[{id:'alpi',name:'ALPI',alpi:true,suit:'#FF6B1A',acc:'#0C2340',hel:'#0C2340',hel2:'#FF6B1A'}];
 const LOOK=LOOKS[0];
 const lastWord=n=>{const w=String(n||'').trim().split(/\s+/);return w[w.length-1]||''};
@@ -1214,12 +1214,12 @@ const discNames=m=>m.map(x=>({sl:'slalom',gs:'veleslalom',sg:'super-G',dh:'smuk'
 async function renderMlb(){const m=kombiSel?'kombi':mode,d=disc,k=d+'_'+m;
  $('mlbT').textContent='Lestvica · '+(d==='board'?'bordanje, ':'')+(kombiSel?'Kombinacija':COURSES[mode].name);
  const rows=sortLB(await Store.list(k),m);if((kombiSel?'kombi':mode)!==m||disc!==d)return;const ol=$('mlb');ol.innerHTML='';
- rows.slice(0,15).forEach((r,i)=>{const li=document.createElement('li');li.dataset.r=i+1;const a=document.createElement('span');a.className='rk';a.textContent=i+1;
+ rows.forEach((r,i)=>{const li=document.createElement('li');li.dataset.r=i+1;const a=document.createElement('span');a.className='rk';a.textContent=i+1;
   const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;const v=document.createElement('span');v.className='vl';v.textContent=fmtVal(r,m);li.append(a,nm,v);ol.append(li)});
  $('mlbN').textContent=rows.length?'':'Na tej progi še ni rezultatov. Bodi prvi!'}
 let totG='alp',totD='ski';
 $('mlbAll')&&($('mlbAll').onclick=()=>{lbD=disc;lbM=kombiSel?'kombi':mode;$('menu').hidden=true;$('lbov').hidden=false;renderAll()});
-async function renderTot(){const d=totD,g=totG;document.querySelectorAll('#totG button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));document.querySelectorAll('#totDisc button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));$('totDesc').textContent='Šteje: '+discNames(OVR[d][g])+'. 1. mesto 50 točk, 2. mesto 40, 3. mesto 30 …';
+async function renderTot(){const d=totD,g=totG;document.querySelectorAll('#totG button').forEach(b=>b.classList.toggle('on',b.dataset.g===g));document.querySelectorAll('#totDisc button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));$('totDesc').textContent='Šteje: '+discNames(OVR[d][g])+'. 1. mesto 50 točk, 2. mesto 45, 3. mesto 40, 4. mesto 36 …';
  const rows=await overall(d,g);if(d!==totD||g!==totG)return;const ol=$('totList');ol.innerHTML='';let prev=null,rk=0;
  rows.slice(0,10).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');
   const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
@@ -1238,13 +1238,13 @@ function lbChips(){document.querySelectorAll('#lbD button').forEach(b=>b.classLi
  const nm={skupno:'Skupni seštevek · alpske discipline',skupnofs:'Skupni seštevek · freestyle'};$('lbTitle').textContent=(lbD==='board'?'Bordanje · ':'Smučanje · ')+(nm[lbM]||(COURSES[lbM]?COURSES[lbM].name:'Kombinacija'))}
 async function renderAll(){lbChips();const ol=$('lbAll');ol.innerHTML='';$('lbAllNote').textContent='Nalagam…';
  if(lbM.startsWith('skupno')){const d=lbD,m0=lbM,g=lbM==='skupnofs'?'fs':'alp',rows=await overall(d,g);if(lbM!==m0||lbD!==d)return;ol.innerHTML='';let prev=null,rk=0;
-  rows.slice(0,30).forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto';
+  rows.forEach((r,i)=>{if(r.pts!==prev){rk=i+1;prev=r.pts}const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto';
    const a=document.createElement('span');a.className='rk';a.textContent=rk;li.dataset.r=rk;const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;
    const pp=document.createElement('div');pp.className='pts';r.parts.forEach((t,ii)=>{if(ii)pp.append(' · ');const q=document.createElement('span');q.style.whiteSpace='nowrap';q.textContent=t;pp.append(q)});nm.append(pp);
    const v=document.createElement('span');v.className='vl';v.textContent=r.pts+' točk';li.append(a,nm,v);ol.append(li)});
   $('lbAllNote').textContent=rows.length?'Točke kot v svetovnem pokalu: 1. mesto 50, 2. mesto 40, 3. mesto 30, nato 25, 23, 20 … do 30. mesta. '+GRP[g]+': '+discNames(OVR[d][g])+'.':'Še ni rezultatov.';return}
  const k=lbD+'_'+lbM,rows=sortLB(await Store.list(k),lbM);if(lbD+'_'+lbM!==k)return;ol.innerHTML='';
- rows.slice(0,30).forEach((r,i)=>{const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto auto';
+ rows.forEach((r,i)=>{const li=document.createElement('li');li.style.gridTemplateColumns='28px minmax(0,1fr) auto auto';
   const rk=document.createElement('span');rk.className='rk';rk.textContent=i+1;li.dataset.r=i+1;
   const nm=document.createElement('span');nm.className='nm';nm.textContent=r.name;if(typeof r.date==='string'){const d=document.createElement('div');d.className='dt';d.textContent=r.date.split('-').reverse().join('. ');nm.append(d)}
   const vl=document.createElement('span');vl.className='vl';vl.textContent=fmtVal(r,lbM);

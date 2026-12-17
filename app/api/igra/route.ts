@@ -78,8 +78,8 @@ export async function GET(req: NextRequest) {
     if (!jeKljuc(k)) return NextResponse.json({ rows: [] });
     const park = k.endsWith("_park");
     const r = park
-      ? await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val DESC LIMIT 100;`
-      : await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val ASC LIMIT 100;`;
+      ? await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val DESC LIMIT 1000;`
+      : await sql`SELECT id, k, ime, val, cas, zetoni, dres, datum::text AS datum FROM igra_rezultati WHERE k = ${k} ORDER BY val ASC LIMIT 1000;`;
     const rows = r.rows.map((x) => ({
       id: x.id,
       k: x.k,
