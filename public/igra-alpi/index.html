@@ -492,10 +492,15 @@ function arch(s,wd,text,sub){
  const b1=new THREE.Mesh(new THREE.PlaneGeometry(wd,bh),bm);b1.position.set(0,y+4.6+bh/2-0.6,-s);W.add(b1);
  const b2=b1.clone();b2.rotation.y=Math.PI;b2.position.z-=0.02;W.add(b2);
 }
+let SPL=[];
+function calcSplits(){SPL=[];if(!C.gate)return;
+ if(mode==='dh'&&C.jumps&&C.jumps.length>=2){SPL=C.jumps.slice(0,2).map(j=>j-1);return}
+ for(const q of[FIN/3,FIN*2/3]){let b=null;for(const g of gates)if(!b||Math.abs(g.s-q)<Math.abs(b.s-q))b=g;if(b&&!SPL.includes(b.s))SPL.push(b.s)}
+ SPL.sort((a,b)=>a-b)}
 function splitLines(){
  const N=C.net,mat=new THREE.MeshBasicMaterial({color:0xd62828,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const pole=new THREE.MeshLambertMaterial({color:0xd62828}),box=new THREE.MeshLambertMaterial({color:0x0C2340});
- for(let i=1;i<=2;i++){const S=FIN*i/3,pts=[],idx=[];let k=0;
+ for(const S of SPL){const pts=[],idx=[];let k=0;
   for(let x=-N;x<=N+0.01;x+=1){for(const ds of[-0.22,0.22])pts.push(x,hAt(x,S+ds)+0.035,-(S+ds));if(k)idx.push(k-2,k,k-1,k-1,k,k+1);k+=2}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(idx);W.add(new THREE.Mesh(g,mat));
   for(const sx of[-1,1]){const x=sx*(N-0.3),y=hAt(x,S),p=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.3,8).translate(0,0.65,0),pole);p.position.set(x,y,-S);
@@ -602,7 +607,7 @@ function buildWorld(){
  C=COURSES[mode];C.kick=C.kick||[];C.rails=C.rails||[];FIN=C.len;buildHT();
  buildTerrain();mountains();lift();trees();buildGates();buildCoins();
  nets(C.net,-6,FIN+12);parkFeatures();courseLines();if(C.park)arch(40,2*C.net+1,'ALPI PARK','ZELENO MALI · MODRO SREDNJI · ČRNO VELIKI');
- arch(0,10,'ALPSKA ŠOLA','START · '+C.name.toUpperCase());arch(FIN,2*C.net+1,'CILJ','ALPI ROGLA CHALLENGE');finishLine();if(C.gate)splitLines();fans();
+ arch(0,10,'ALPSKA ŠOLA','START · '+C.name.toUpperCase());arch(FIN,2*C.net+1,'CILJ','ALPI ROGLA CHALLENGE');finishLine();calcSplits();if(C.gate)splitLines();fans();
 }
 
 /* ---------- ALPI ---------- */
@@ -1021,7 +1026,7 @@ function gameTick(dt){
  if(state==='run'){
   if(!run.timing&&P.s>=0){run.timing=true;run.t=0;recAcc=REC;record()}
   if(run.timing){run.t+=dt;recAcc-=dt;while(recAcc<=0&&run.rec.length<8*6000){record();recAcc+=REC}}
-  if(run.timing&&C.gate&&!kombiSel){if(!run.sp)run.sp=[];for(let i=0;i<2;i++){const sp=FIN*(i+1)/3;if(run.sp[i]==null&&prevS<sp&&P.s>=sp){const f=P.s>prevS?(sp-prevS)/(P.s-prevS):1,t=run.t-dt*(1-f);run.sp[i]=t;run.spB=run.spB||[];run.spB[i]=bestAtS(sp);showSplit('Vmesni čas '+(i+1),t,run.spB[i])}}}
+  if(run.timing&&C.gate&&!kombiSel){if(!run.sp)run.sp=[];for(let i=0;i<SPL.length;i++){const sp=SPL[i];if(run.sp[i]==null&&prevS<sp&&P.s>=sp){const f=P.s>prevS?(sp-prevS)/(P.s-prevS):1,t=run.t-dt*(1-f);run.sp[i]=t;run.spB=run.spB||[];run.spB[i]=bestAtS(sp);showSplit('Vmesni čas '+(i+1),t,run.spB[i])}}}
   run.maxV=Math.max(run.maxV,P.v);
   if(P.v>4&&!P.air){run.moveT+=dt;if(P.skid<0.3)run.carveT+=dt}
   if(inp.plow)run.plowT+=dt;if(inp.tuck&&!inp.plow)run.tuckT+=dt;
