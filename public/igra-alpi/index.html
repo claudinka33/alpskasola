@@ -190,6 +190,13 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 .dsq{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--r);font-weight:800;font-size:12px}
 #msg{position:fixed;left:50%;top:24%;transform:translate(-50%,-8px);padding:10px 20px;border-radius:14px;background:rgba(12,35,64,.9);font-weight:800;font-size:clamp(18px,4vw,26px);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4;max-width:92vw}
 #msg.show{opacity:1;transform:translate(-50%,0)}
+#split{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,10px);display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(12,35,64,.9);color:#fff;font-weight:800;font-size:20px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:6;white-space:nowrap}
+#split.show{opacity:1;transform:translate(-50%,0)}
+#split span{font-size:11px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.04em}
+#split i{font-style:normal;padding:3px 10px;border-radius:9px;background:rgba(255,255,255,.16)}
+#split.slow i{background:#d93a3a}#split.fast i{background:#22a04b}
+@media (pointer:coarse){#split{bottom:calc(205px + env(safe-area-inset-bottom));font-size:18px}}
+#eSplit{margin-top:6px;font-size:13px;opacity:.85}#eSplit b{padding:1px 6px;border-radius:6px}#eSplit .slow{background:#d93a3a}#eSplit .fast{background:#22a04b}
 #msg.bad{background:var(--r)}#msg.good{background:var(--o)}
 #hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,35,64,.78);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .6s;z-index:3;width:max-content;max-width:94vw}
 #joy{position:fixed;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(12,35,64,.22);pointer-events:none;z-index:2}
@@ -211,7 +218,7 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
   <button class="ib" id="mn" aria-label="Meni"><svg width="22" height="22" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
  </div>
 </div>
-<div id="msg"></div>
+<div id="msg"></div><div id="split"></div>
 <div id="hint" hidden></div>
 <div id="joy" hidden><div id="knob"></div></div>
 <div id="pad" hidden>
@@ -247,7 +254,7 @@ dt{opacity:.78}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric
 <div id="end" class="ov" hidden>
  <div class="card">
   <div class="ehead">
-   <div><div class="lbl" id="eMode" style="margin-top:0">Slalom · Rogla</div><h2 id="eTitle">Cilj!</h2><div class="big" id="eTime">0:00.00</div></div>
+   <div><div class="lbl" id="eMode" style="margin-top:0">Slalom · Rogla</div><h2 id="eTitle">Cilj!</h2><div class="big" id="eTime">0:00.00</div><div id="eSplit"></div></div>
    <img id="eImg" src="img/alpi-thumbs.webp" alt="ALPI">
   </div>
   <div class="best" id="eBest"></div>
@@ -485,6 +492,14 @@ function arch(s,wd,text,sub){
  const b1=new THREE.Mesh(new THREE.PlaneGeometry(wd,bh),bm);b1.position.set(0,y+4.6+bh/2-0.6,-s);W.add(b1);
  const b2=b1.clone();b2.rotation.y=Math.PI;b2.position.z-=0.02;W.add(b2);
 }
+function splitLines(){
+ const N=C.net,mat=new THREE.MeshBasicMaterial({color:0xd62828,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const pole=new THREE.MeshLambertMaterial({color:0xd62828}),box=new THREE.MeshLambertMaterial({color:0x0C2340});
+ for(let i=1;i<=2;i++){const S=FIN*i/3,pts=[],idx=[];let k=0;
+  for(let x=-N;x<=N+0.01;x+=1){for(const ds of[-0.22,0.22])pts.push(x,hAt(x,S+ds)+0.035,-(S+ds));if(k)idx.push(k-2,k,k-1,k-1,k,k+1);k+=2}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(idx);W.add(new THREE.Mesh(g,mat));
+  for(const sx of[-1,1]){const x=sx*(N-0.3),y=hAt(x,S),p=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.3,8).translate(0,0.65,0),pole);p.position.set(x,y,-S);
+   const b=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.18,0.18),box);b.position.set(x,y+1.1,-S);p.castShadow=true;W.add(p,b)}}}
 function finishLine(){
  const t=tex(256,16,(g,w,h)=>{for(let x=0;x<w;x+=8)for(let y=0;y<h;y+=8){g.fillStyle=((x+y)/8)%2?'#0C2340':'#ffffff';g.fillRect(x,y,8,8)}});
  const pts=[],uv=[],idx=[];let k=0;const N=C.net;
@@ -587,7 +602,7 @@ function buildWorld(){
  C=COURSES[mode];C.kick=C.kick||[];C.rails=C.rails||[];FIN=C.len;buildHT();
  buildTerrain();mountains();lift();trees();buildGates();buildCoins();
  nets(C.net,-6,FIN+12);parkFeatures();courseLines();if(C.park)arch(40,2*C.net+1,'ALPI PARK','ZELENO MALI · MODRO SREDNJI · ČRNO VELIKI');
- arch(0,10,'ALPSKA ŠOLA','START · '+C.name.toUpperCase());arch(FIN,2*C.net+1,'CILJ','ALPI ROGLA CHALLENGE');finishLine();fans();
+ arch(0,10,'ALPSKA ŠOLA','START · '+C.name.toUpperCase());arch(FIN,2*C.net+1,'CILJ','ALPI ROGLA CHALLENGE');finishLine();if(C.gate)splitLines();fans();
 }
 
 /* ---------- ALPI ---------- */
@@ -970,7 +985,7 @@ function restartLeg(){
  coins.forEach(c=>{c.got=false;c.m.visible=true});
  gates.forEach(g=>{g.hit=false;g.piv.forEach(p=>{const u=p.userData;u.ax=u.az=u.vx=u.vz=0;p.rotation.set(0,0,0)})});
  clearTracks();for(let i=0;i<PN;i++)pl[i]=0;
- state='ready';endShown=false;$('end').hidden=true;$('hud').hidden=false;$('dq').hidden=true;$('gd').hidden=true;
+ state='ready';endShown=false;$('split').className='';loadBest();$('end').hidden=true;$('hud').hidden=false;$('dq').hidden=true;$('gd').hidden=true;
  $('gt').textContent=C.gate?`Vratca 0/${gates.length}`:C.park?'Točke 0':`Žetoni 0/${coins.length}`;
  dressFor(SK);dressFor(ghostM);ghostM.root.visible=!!G;
  camH=0;placeCam(true);showHint(true);showPad(true);
@@ -979,6 +994,18 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 function showHint(on){const h=$('hint');
  if(on){h.hidden=false;h.style.opacity=1;h.innerHTML=(coarse?'Pritisni <b>Smuk</b> za start. Levi palec: smuk in plug · desni palec: zavoj':'Pritisni <kbd>W</kbd> ali <kbd>↑</kbd> za start · <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> zavoj · <kbd>S</kbd> / <kbd>↓</kbd> plug')+(C.park?(coarse?'<br>V zraku: levo/desno obrat, smuk/plug salto, brez gumba grab. Na drog zapelji po mali rampi.':'<br>V zraku: <kbd>←</kbd><kbd>→</kbd> obrat, <kbd>↑</kbd>/<kbd>↓</kbd> salto, brez tipke grab. Na drog zapelji po mali rampi.'):'')}
  else{h.style.opacity=0;setTimeout(()=>{if(state==='run')h.hidden=true},700)}}
+/* vmesni časi */
+let BEST=null;
+async function loadBest(){const k=Store.key();if(kombiSel||!C.gate){BEST=null;return}
+ try{const rows=sortLB(await Store.list(k)),r=rows[0];if(!r){BEST=null;return}
+  if(BEST&&BEST.id===r.id&&BEST.k===k&&BEST.t===+r.val)return;
+  const raw=await Store.ghost(r.id),o=raw&&(Array.isArray(raw)?{g:raw,st:7}:raw),st=o&&o.st===8?8:7,g=o&&Array.isArray(o.g)?o.g:null;
+  if(Store.key()!==k)return;BEST={id:r.id,k,t:+r.val,name:r.name,g,st,n:g?Math.floor(g.length/st):0}}catch(e){}}
+function bestAtS(s){const B=BEST;if(!B||!B.g||B.n<2)return null;const g=B.g,S=B.st,n=B.n;let lo=0,hi=n-1;if(s<=g[1]/100)return 0;if(s>=g[(n-1)*S+1]/100)return null;
+ while(hi-lo>1){const m=(lo+hi)>>1;if(g[m*S+1]/100<s)lo=m;else hi=m}const s0=g[lo*S+1]/100,s1=g[hi*S+1]/100;return(lo+(s1>s0?(s-s0)/(s1-s0):0))*REC}
+const dfmt=d=>(d>0?'+':'−')+Math.abs(d).toFixed(2);
+let splT=0;function showSplit(lbl,t,ref){const e=$('split'),d=ref==null||isNaN(ref)?null:t-ref;
+ e.innerHTML=`<span>${lbl}</span><b>${fmt(t)}</b>`+(d==null?'':`<i>${dfmt(d)}</i>`);e.className='show '+(d==null?'':d>0.004?'slow':'fast');clearTimeout(splT);splT=setTimeout(()=>e.className='',3500)}
 let msgT=0;function flash(t,cls){const m=$('msg');m.textContent=t;m.className='show '+(cls||'');clearTimeout(msgT);msgT=setTimeout(()=>m.className='',1500)}
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
 function record(){const fl=(inp.tuck&&!inp.plow&&!(P.air&&C.park)?1:0)|(inp.plow&&!P.air?2:0)|(P.air||P.grind?4:0)|(P.air&&P.grabT>0.25&&C.park?8:0)|(P.crash>0?16:0)|(P.grind?32:0);
@@ -994,6 +1021,7 @@ function gameTick(dt){
  if(state==='run'){
   if(!run.timing&&P.s>=0){run.timing=true;run.t=0;recAcc=REC;record()}
   if(run.timing){run.t+=dt;recAcc-=dt;while(recAcc<=0&&run.rec.length<8*6000){record();recAcc+=REC}}
+  if(run.timing&&C.gate&&!kombiSel){if(!run.sp)run.sp=[];for(let i=0;i<2;i++){const sp=FIN*(i+1)/3;if(run.sp[i]==null&&prevS<sp&&P.s>=sp){const f=P.s>prevS?(sp-prevS)/(P.s-prevS):1,t=run.t-dt*(1-f);run.sp[i]=t;run.spB=run.spB||[];run.spB[i]=bestAtS(sp);showSplit('Vmesni čas '+(i+1),t,run.spB[i])}}}
   run.maxV=Math.max(run.maxV,P.v);
   if(P.v>4&&!P.air){run.moveT+=dt;if(P.skid<0.3)run.carveT+=dt}
   if(inp.plow)run.plowT+=dt;if(inp.tuck&&!inp.plow)run.tuckT+=dt;
@@ -1005,7 +1033,7 @@ function gameTick(dt){
   if(C.coins)coins.forEach(c=>{if(!c.got&&Math.abs(c.s-P.s)<1.5&&Math.abs(c.x-P.x)<1.3&&Math.abs(c.m.position.y-1.1-P.y)<2){c.got=true;c.m.visible=false;run.coins++;blip(1320,0.18,'sine',0.2);$('gt').textContent=`Žetoni ${run.coins}/${coins.length}`}});
   if(C.park)$('gt').textContent='Točke '+run.score;
   if(P.s>=FIN){state='finish';P.fin=true;run.timing=false;record();blip(660,0.15);setTimeout(()=>blip(990,0.4),160);
-   flash(run.dsq?'Cilj · DSQ':C.park?'Cilj! '+run.score+' točk':'Cilj! '+fmt(run.t),run.dsq?'bad':'good')}
+   flash(run.dsq?'Cilj · DSQ':C.park?'Cilj! '+run.score+' točk':'Cilj! '+fmt(run.t),run.dsq?'bad':'good');if(!run.dsq&&C.gate&&!kombiSel)showSplit('Cilj',run.t,BEST?BEST.t:null)}
  }
  if(state==='finish'&&!endShown){run.finT+=dt;if((run.celT||0)>(KB&&KB.leg===1?0.6:2.2)||run.finT>12){endShown=true;showEnd()}}
  if(C.gate&&!P.air){const sl=C.gate==='sl'&&disc!=='board';
@@ -1094,6 +1122,8 @@ function showEnd(){
  const carve=run.moveT>0?Math.round(run.carveT/run.moveT*100):0,race=!!C.gate,sl=C.gate==='sl',bd=disc==='board';
  $('eMode').textContent=(bd?'Bordanje · ':'Smučanje · ')+(kb?'Kombinacija'+(kv?'':' · slalom'):C.name)+' · Rogla';
  $('eTitle').textContent=run.dsq?'Diskvalifikacija':'Cilj!';
+ {const es=$('eSplit');es.innerHTML='';if(!run.dsq&&C.gate&&!kombiSel&&run.sp&&BEST){const it=[];for(let i=0;i<2;i++)if(run.sp[i]!=null&&run.spB&&run.spB[i]!=null){const d=run.sp[i]-run.spB[i];it.push(`${i+1}. vmesni <b class="${d>0.004?'slow':'fast'}">${dfmt(d)}</b>`)}
+  const d=run.t-BEST.t;it.push(`cilj <b class="${d>0.004?'slow':'fast'}">${dfmt(d)}</b>`);es.innerHTML=it.join(' · ')+`<br>v primerjavi z najboljšim: ${BEST.name.replace(/[<>&]/g,'')}`}}
  $('eTime').textContent=run.dsq?'DSQ':C.park?run.score+' točk':fmt(kv?KB.t1+run.t:run.t);
  const val=resultVal(),key='alpi-best-'+disc+'-'+(kb?'kombi':mode);let best=null,rec=false;try{best=parseFloat(localStorage.getItem(key))}catch(e){}if(!isFinite(best))best=null;
  const better=b=>C.park?val>b:val<b;let bt='';
