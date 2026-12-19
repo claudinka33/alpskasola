@@ -195,7 +195,8 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
   const spremeniStatus = async (nov: string) => {
     if (!d || nov === d.prijava.status) return;
     if (nov === "potrjeno" && !confirm(`Potrdim prijavo? Staršu se pošlje e-mail s potrditvijo na ${d.prijava.email || "(ni e-pošte)"}.`)) return;
-    if (nov === "preklicano" && !confirm("Res prekličem to prijavo?")) return;
+    if (nov === "preklicano" && !confirm("Izpišem otroka?\n\nIzgine iz seznamov, skupin, prisotnosti in izvozov. Kontakti staršev in zgodovina ostanejo, staršem se nič ne pošlje. Kadarkoli ga lahko vrneš nazaj.")) return;
+    if (d.prijava.status === "preklicano" && nov !== "preklicano" && !confirm("Vrnem otroka med aktivne? Spet bo v seznamih in svoji skupini (staršem se nič ne pošlje).")) return;
     setShranjujem(true);
     setSporocilo("");
     try {
@@ -206,7 +207,11 @@ function Kartica({ id, nazaj, osvezi }: { id: number; nazaj: () => void; osvezi:
       });
       if (!r.ok) throw new Error();
       setD({ ...d, prijava: { ...d.prijava, status: nov } });
-      setSporocilo(nov === "potrjeno" ? "✓ Prijava potrjena — staršu je poslan e-mail." : "✓ Status shranjen.");
+      setSporocilo(
+        nov === "preklicano" ? "✓ Otrok je izpisan." :
+        d.prijava.status === "preklicano" ? "✓ Otrok je spet med aktivnimi." :
+        nov === "potrjeno" ? "✓ Prijava potrjena — staršu je poslan e-mail." : "✓ Status shranjen."
+      );
       osvezi();
     } catch {
       setSporocilo("Statusa ni bilo mogoče shraniti. Poskusi znova.");
@@ -325,6 +330,16 @@ ${d.prisotnost.length ? `<h2>Prisotnost</h2><p>${prisotni} od ${d.prisotnost.len
         </div>
       </div>
 
+      {p.status === "preklicano" && (
+        <div className="flex flex-wrap items-center gap-2 rounded border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[13px] text-[#991B1B]">
+          <strong>Otrok je izpisan{p.izpisano ? ` (${datum(p.izpisano)})` : ""}.</strong>
+          <span className="text-[#7F1D1D]">Ni v seznamih, skupinah, prisotnosti in izvozih. Kontakti ostanejo.</span>
+          <button onClick={() => spremeniStatus("potrjeno")} disabled={shranjujem} className="ml-auto h-8 rounded bg-white px-3 text-[12px] font-bold text-brand-navy ring-1 ring-[#C9D2DD] hover:ring-brand-navy print:hidden">
+            Vrni med aktivne
+          </button>
+        </div>
+      )}
+
       {/* Status prijave — tu Zoja potrdi prijavo (pošlje e-mail staršu) */}
       <div className="flex flex-wrap items-center gap-2 rounded border border-[#DDE3EA] bg-white px-3 py-2 print:hidden">
         {p.status === "nova" ? (
@@ -354,6 +369,16 @@ ${d.prisotnost.length ? `<h2>Prisotnost</h2><p>${prisotni} od ${d.prisotnost.len
           ))}
         </div>
         {sporocilo && <span className={`text-[12px] ${sporocilo.startsWith("✓") ? "text-[#15803D]" : "text-[#991B1B]"}`}>{sporocilo}</span>}
+        {p.status !== "preklicano" && (
+          <button
+            onClick={() => spremeniStatus("preklicano")}
+            disabled={shranjujem}
+            title="Otrok izgine iz seznamov, skupin in prisotnosti; kontakti ostanejo"
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded border border-[#FCA5A5] bg-white px-3 text-[12px] font-bold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50"
+          >
+            Izpiši otroka
+          </button>
+        )}
       </div>
 
       <OpombaSole
@@ -545,8 +570,14 @@ function Tecajniki() {
   };
 
   const prikazan = useMemo(
-    () => seznam.filter((z) => (!skupina || skupinaPrijave(z) === skupina) && (!status || z.status === status)),
-    [seznam, skupina, status]
+    () =>
+      seznam.filter(
+        (z) =>
+          (!skupina || skupinaPrijave(z) === skupina) &&
+          // Privzeto brez izpisanih (pri iskanju po imenu se pokažejo)
+          (status ? z.status === status : z.status !== "preklicano" || !!q.trim())
+      ),
+    [seznam, skupina, status, q]
   );
 
   // Izvoz trenutnega seznama (po filtrih), razvrščen po priimku
@@ -629,9 +660,9 @@ function Tecajniki() {
               aria-label="Filter po statusu"
               className="h-8 min-w-0 rounded border border-[#C9D2DD] bg-white px-1.5 text-[12px]"
             >
-              <option value="">Vsi statusi</option>
+              <option value="">Aktivni (brez izpisanih)</option>
               {Object.entries(STATUSI).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
+                <option key={k} value={k}>{k === "preklicano" ? "Izpisani / preklicani" : v.label}</option>
               ))}
             </select>
           </div>

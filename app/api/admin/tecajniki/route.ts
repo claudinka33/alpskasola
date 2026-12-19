@@ -3,6 +3,7 @@ import { sql } from "@vercel/postgres";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
 import { imaPravico } from "@/lib/pravice";
 import { zagotoviModule } from "@/lib/moduli";
+import { uvoziAkademijo } from "@/lib/uvozAkademija";
 
 // Kartica tečajnika — SAMO BRANJE. Ta pot ničesar ne zapisuje v bazo
 // in ne pošilja e-pošte; podatke sestavi iz obstoječih tabel.
@@ -30,6 +31,8 @@ export async function GET(req: NextRequest) {
 
   // Poskrbi za stolpec interne opombe (samo dodajanje stolpca, podatkov ne spreminja)
   await varno(() => zagotoviModule(), undefined);
+  // Enkraten uvoz ekip Smučarske akademije 2026/27 (ob prvem odprtju Tečajnikov)
+  await varno(() => uvoziAkademijo(), undefined);
 
   try {
     // ---------- Seznam ----------

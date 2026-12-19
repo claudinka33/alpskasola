@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { skupinePrograma, ustvariSkupino, urediSkupino, izbrisiSkupino, premakniVecOtrok } from "@/lib/moduli";
 import { pridobiAdminaSPravicami } from "@/lib/auth";
 import { imaPravico, jeAdmin } from "@/lib/pravice";
+import { uvoziAkademijo } from "@/lib/uvozAkademija";
 import { uciteljiSkupin, nastaviUciteljeSkupine, moznUcitelji } from "@/lib/uciteljskiDostop";
 
 // Učitelji skupine: izbrani uporabniki (admin_ids) + morebitna imena brez prijave
@@ -30,6 +31,11 @@ export async function GET(req: NextRequest) {
     const program = req.nextUrl.searchParams.get("program");
     if (!program) return NextResponse.json({ error: "Manjka program" }, { status: 400 });
     const a = await pridobiAdminaSPravicami();
+    try {
+      await uvoziAkademijo();
+    } catch (e) {
+      console.error("uvoz akademije:", e);
+    }
     const podatki = await skupinePrograma(program);
     const ucitelji = await uciteljiSkupin(podatki.skupine.map((s: any) => s.id));
     return NextResponse.json({

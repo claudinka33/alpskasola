@@ -103,6 +103,8 @@ export default function IzvozPage() {
 
   const skupine = Array.from(new Set(prijave.map(skupinaPrijave).filter(Boolean))).sort((a, b) => a.localeCompare(b, "sl"));
   const vObdobju = prijave.filter((p) => {
+    // Izpisani (preklicani) samo, če jih izbereš pri statusu
+    if (!filterStatus && p.status === "preklicano") return false;
     if (skupina && skupinaPrijave(p) !== skupina) return false;
     const d = (p.ustvarjeno || "").slice(0, 10);
     if (od && d < od) return false;

@@ -23,9 +23,18 @@ export async function POST(req: NextRequest) {
     const prejsnjiStatus = prijava?.status;
 
     await posodobiStatus(id, status);
+    // Izpis: zapomni si datum (otrok izgine iz seznamov, kontakti ostanejo)
+    try {
+      await sql`ALTER TABLE prijave ADD COLUMN IF NOT EXISTS izpisano TIMESTAMPTZ;`;
+      if (status === "preklicano") await sql`UPDATE prijave SET izpisano = now() WHERE id = ${id};`;
+      else await sql`UPDATE prijave SET izpisano = NULL WHERE id = ${id};`;
+    } catch (e) {
+      console.error("izpisano:", e);
+    }
 
     // Ob prehodu v "potrjeno" pošlji staršu email s potrditvijo
-    if (prijava && status === "potrjeno" && prejsnjiStatus !== "potrjeno") {
+    // (ne pri vračanju izpisanega otroka nazaj med aktivne)
+    if (prijava && status === "potrjeno" && prejsnjiStatus !== "potrjeno" && prejsnjiStatus !== "preklicano") {
       try {
         const programi = await pridobiProgrami();
         const programNaziv =

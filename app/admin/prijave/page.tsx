@@ -275,9 +275,12 @@ export default function PrijavePage() {
   ).sort((a, b) => a.localeCompare(b, "sl")) as string[];
 
   // Prikazane prijave = strežniški filtri + filter po terminu (lokalno)
-  const prikazane = filterTermin
-    ? prijave.filter((p) => terminKljuc(p.termin) === filterTermin)
-    : prijave;
+  // Privzeto brez izpisanih (preklicanih) — pri iskanju ali izbiri statusa se pokažejo
+  const prikazane = prijave.filter(
+    (p) =>
+      (!filterTermin || terminKljuc(p.termin) === filterTermin) &&
+      (filterStatus || iskanje.trim() || p.status !== "preklicano")
+  );
 
   // Klik na otroka odpre isto kartico kot v Tečajnikih (en pogled za vse)
   const router = useRouter();
@@ -405,9 +408,9 @@ export default function PrijavePage() {
           onChange={(e) => setFilterStatus(e.target.value)}
           className="px-4 py-2.5 rounded-lg border border-slate-200 text-sm bg-white focus:border-brand-orange outline-none"
         >
-          <option value="">Vsi statusi</option>
+          <option value="">Aktivni (brez izpisanih)</option>
           {statusi.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
+            <option key={s.value} value={s.value}>{s.value === "preklicano" ? "Izpisani / preklicani" : s.label}</option>
           ))}
         </select>
         <select

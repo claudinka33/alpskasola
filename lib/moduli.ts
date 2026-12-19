@@ -258,7 +258,7 @@ export async function odpriSrecanje(program_slug: string, termin_id: number, dat
     INSERT INTO prisotnost (srecanje_id, prijava_id, prisoten, gost)
     SELECT ${srecanje.id}, p.id, false, false
     FROM prijave p
-    WHERE p.termin_id = ${termin_id}
+    WHERE p.termin_id = ${termin_id} AND COALESCE(p.status, '') <> 'preklicano'
     ON CONFLICT (srecanje_id, prijava_id) DO NOTHING;`;
   return srecanje;
 }
@@ -624,7 +624,9 @@ export async function povzetekPrisotnosti(termin_id: number, mesec?: string) {
     LEFT JOIN srecanja s ON s.id = pr.srecanje_id AND s.termin_id = ${termin_id}
       AND (${od}::date IS NULL OR (s.datum >= ${od}::date AND s.datum < (${od}::date + INTERVAL '1 month')))
     WHERE p.termin_id = ${termin_id}
-    GROUP BY p.id, p.otrok_ime, p.otrok_priimek, p.starsi_ime, p.starsi_priimek, p.email, p.telefon
+    GROUP BY p.id, p.otrok_ime, p.otrok_priimek, p.starsi_ime, p.starsi_priimek, p.email, p.telefon, p.status
+    -- izpisani samo, če so v izbranem obdobju še prišli na kakšno vadbo
+    HAVING COALESCE(p.status, '') <> 'preklicano' OR COUNT(s.id) > 0
     ORDER BY p.otrok_priimek, p.otrok_ime;`;
   return r.rows;
 }
@@ -693,6 +695,8 @@ export async function pridobiPlacila(program_slug: string, termin_id?: number) {
     LEFT JOIN placila pl ON pl.prijava_id = p.id
     WHERE p.program = ${program_slug}
       AND (${termin_id ?? null}::int IS NULL OR p.termin_id = ${termin_id ?? null})
+      -- izpisani samo, če imajo vpisano kakšno plačilo
+      AND (COALESCE(p.status, '') <> 'preklicano' OR pl.mesec IS NOT NULL)
     ORDER BY p.otrok_priimek, p.otrok_ime;`;
   return r.rows;
 }
