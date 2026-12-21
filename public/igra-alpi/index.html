@@ -190,12 +190,12 @@ kbd{display:inline-block;min-width:24px;padding:0 6px;border-radius:6px;backgrou
 .dsq{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:var(--r);font-weight:800;font-size:12px}
 #msg{position:fixed;left:50%;top:24%;transform:translate(-50%,-8px);padding:10px 20px;border-radius:14px;background:rgba(12,35,64,.9);font-weight:800;font-size:clamp(18px,4vw,26px);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4;max-width:92vw}
 #msg.show{opacity:1;transform:translate(-50%,0)}
-#split{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,10px);display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(12,35,64,.9);color:#fff;font-weight:800;font-size:20px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:6;white-space:nowrap}
-#split.show{opacity:1;transform:translate(-50%,0)}
+#split{position:fixed;left:max(12px,env(safe-area-inset-left));top:80px;transform:translateY(-6px);display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:14px;background:rgba(12,35,64,.9);color:#fff;font-weight:800;font-size:20px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:6;white-space:nowrap}
+#split.show{opacity:1;transform:translateY(0)}
 #split span{font-size:11px;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.04em}
 #split i{font-style:normal;padding:3px 10px;border-radius:9px;background:rgba(255,255,255,.16)}
 #split.slow i{background:#d93a3a}#split.fast i{background:#22a04b}
-@media (pointer:coarse){#split{bottom:calc(205px + env(safe-area-inset-bottom));font-size:18px}}
+@media (pointer:coarse){#split{font-size:16px;padding:6px 8px 6px 12px;gap:8px}}
 #eSplit{margin-top:6px;font-size:13px;opacity:.85}#eSplit b{padding:1px 6px;border-radius:6px}#eSplit .slow{background:#d93a3a}#eSplit .fast{background:#22a04b}
 #msg.bad{background:var(--r)}#msg.good{background:var(--o)}
 #hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,35,64,.78);border-radius:12px;padding:8px 14px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .6s;z-index:3;width:max-content;max-width:94vw}
@@ -1010,6 +1010,7 @@ function bestAtS(s){const B=BEST;if(!B||!B.g||B.n<2)return null;const g=B.g,S=B.
  while(hi-lo>1){const m=(lo+hi)>>1;if(g[m*S+1]/100<s)lo=m;else hi=m}const s0=g[lo*S+1]/100,s1=g[hi*S+1]/100;return(lo+(s1>s0?(s-s0)/(s1-s0):0))*REC}
 const dfmt=d=>(d>0?'+':'−')+Math.abs(d).toFixed(2);
 let splT=0;function showSplit(lbl,t,ref){const e=$('split'),d=ref==null||isNaN(ref)?null:t-ref;
+ {const h=$('hud').firstElementChild;if(h)e.style.top=(h.getBoundingClientRect().bottom+8)+'px'}
  e.innerHTML=`<span>${lbl}</span><b>${fmt(t)}</b>`+(d==null?'':`<i>${dfmt(d)}</i>`);e.className='show '+(d==null?'':d>0.004?'slow':'fast');clearTimeout(splT);splT=setTimeout(()=>e.className='',3500)}
 let msgT=0;function flash(t,cls){const m=$('msg');m.textContent=t;m.className='show '+(cls||'');clearTimeout(msgT);msgT=setTimeout(()=>m.className='',1500)}
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
