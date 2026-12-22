@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@vercel/postgres";
+import { preveriVoznjo } from "@/lib/igraPreveri";
 
 // Lestvica in sence za igro ALPI Rogla Challenge (/igra).
 // GET ?ping=1          → preveri, da API deluje
@@ -137,6 +138,13 @@ export async function POST(req: NextRequest) {
     const g = b.ghost;
     if (g && Array.isArray(g.g) && g.g.length <= 8 * 6000 && g.g.every((n: unknown) => Number.isInteger(n))) {
       senca = { st: g.st === 8 ? 8 : 7, g: g.g };
+    }
+
+    // Preverjanje na strežniku: vratca, čas in hitrost iz posnetka vožnje
+    const napaka = preveriVoznjo(k, val, senca);
+    if (napaka) {
+      console.warn("igra: zavrnjena vožnja", k, ime, val, napaka);
+      return NextResponse.json({ error: "Vožnja ni veljavna (" + napaka + ")" }, { status: 400 });
     }
 
     const prej = await sql`SELECT val FROM igra_rezultati WHERE id = ${id} LIMIT 1;`;
